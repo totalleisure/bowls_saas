@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const memberSelection =
-    'member_profile_id, role, is_active, is_coach, coaching_award, '
+    'member_profile_id, role, is_active, is_coach, coaching_award, is_steward, '
     'member_profiles('
     'is_captain_managed, email_address, first_name, last_name, display_name, phone, home_phone, office_phone, '
     'address_line1, address_line2, town_city, county, postcode, '

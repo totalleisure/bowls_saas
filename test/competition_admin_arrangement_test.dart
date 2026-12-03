@@ -41,7 +41,7 @@ void main() {
       await t.tap(find.byKey(action));
       await t.pumpAndSettle();
       expect(find.byType(CompetitionArrangementScreen), findsOneWidget);
-      expect(find.text('Choose date and time'), findsOneWidget);
+      expect(find.text('Book a rink'), findsOneWidget);
       expect(booking.greenLoads, 0);
       expect(booking.bookings, 0);
       repo.data.matches.first['fixture_id'] = 'booked-fixture';

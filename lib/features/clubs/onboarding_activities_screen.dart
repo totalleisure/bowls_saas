@@ -65,6 +65,11 @@ const onboardingActivities = [
     'Members book a rink within the club’s rules.',
   ),
   OnboardingActivity(
+    'external',
+    'External Fixture',
+    'Members book external competitions at home or away, with pre-selected players.',
+  ),
+  OnboardingActivity(
     'committee',
     'Committee meetings',
     'Club business without reserving bowling rinks.',

@@ -1,3 +1,4 @@
+import 'fixture_official_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/fixture_communications_service.dart';
@@ -76,7 +77,7 @@ class _FixtureMessageScreenState extends State<FixtureMessageScreen> {
             is_home,
             captain_member_profile_id,
             vice_captain_member_profile_id,
-            competition_types(name, selection_mode),
+            competition_types(name, selection_mode, uses_stewards),
             venue:venues!fixtures_venue_id_fkey(name),
             opponent_venue:venues!fixtures_opponent_venue_id_fkey(name)
           ''')
@@ -122,13 +123,13 @@ class _FixtureMessageScreenState extends State<FixtureMessageScreen> {
     // Captain / vice from fixture.
     addRecipient(
       memberId: _fixture?['captain_member_profile_id']?.toString(),
-      name: 'Captain',
+      name: FixtureOfficialLabels.forFixture(_fixture ?? {}).captain,
       role: 'captain',
     );
 
     addRecipient(
       memberId: _fixture?['vice_captain_member_profile_id']?.toString(),
-      name: 'Vice-Captain',
+      name: FixtureOfficialLabels.forFixture(_fixture ?? {}).vice,
       role: 'vice_captain',
     );
 
@@ -364,7 +365,9 @@ class _FixtureMessageScreenState extends State<FixtureMessageScreen> {
                 ),
                 CheckboxListTile(
                   value: _includeCaptainVice,
-                  title: const Text('Captain / Vice-Captain'),
+                  title: Text(
+                    FixtureOfficialLabels.forFixture(_fixture ?? {}).heading,
+                  ),
                   onChanged: (v) =>
                       setState(() => _includeCaptainVice = v ?? false),
                 ),

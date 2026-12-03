@@ -557,8 +557,7 @@ Future<Uint8List> buildTeamSheetPdf(TeamSheetData data) async {
   final selectionModeLabel = _selectionModeLabel(data.selectionMode);
 
   final showOpponentsAndMarker =
-      (data.selectionMode ?? '').trim().toLowerCase() == 'preselect' &&
-      data.isInternal == true;
+      (data.selectionMode ?? '').trim().toLowerCase() == 'preselect';
 
   pdf.addPage(
     pw.MultiPage(

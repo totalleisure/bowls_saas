@@ -11,10 +11,18 @@ Future<({DateTime start, DateTime end})?> pickCompetitionWindow(
   DateTime? end,
   int minutes = 150,
 }) async {
-  final window = await pickFixtureStart(context, start: start, end: end,
-    defaultDuration: Duration(minutes: minutes));
+  final window = await pickFixtureStart(
+    context,
+    start: start,
+    end: end,
+    defaultDuration: Duration(minutes: minutes),
+  );
   if (window == null || !context.mounted) return null;
-  final finish = await pickFixtureEndTime(context, start: window.start, end: window.end);
+  final finish = await pickFixtureEndTime(
+    context,
+    start: window.start,
+    end: window.end,
+  );
   if (finish == null || !context.mounted) return null;
   final error = fixtureTimingError(window.start, finish);
   if (error != null) {
@@ -88,9 +96,6 @@ class _CompetitionRinkSelectionScreenState
       setState(() {
         rinks = rows;
         loading = false;
-        final free = rows.where(available).toList();
-        if (free.length == widget.requiredRinks)
-          selected.addAll(free.map((r) => r['rink_label'].toString()));
       });
     } catch (e) {
       if (mounted && request == generation)

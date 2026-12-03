@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../competition_repository.dart';
+import 'competition_reminder_settings_screen.dart';
 
 class CompetitionSetupScreen extends StatefulWidget {
   final String clubId;
@@ -272,6 +273,21 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
                   ),
                 ),
               const SizedBox(height: 20),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Competition reminders — club settings'),
+                onPressed: saving
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CompetitionReminderSettingsScreen(
+                            clubId: widget.clubId,
+                            repository: widget.repository,
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 16),
               if (loadingTypes) const LinearProgressIndicator(),
               if (typeError != null) ...[
                 Text(typeError!),

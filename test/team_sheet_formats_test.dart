@@ -26,6 +26,28 @@ Map<String, dynamic> payload({bool vacant = false}) => {
 };
 
 void main() {
+  for (final home in [true,false]) {
+    test('External Pre-Select ${home ? 'Home' : 'Away'} retains named opponents and marker in team sheet', () async {
+      final input=payload();
+      final fixture=input['fixture'] as Map<String,dynamic>;
+      fixture['is_home']=home;
+      fixture['competition_type']={'name':'External Fixture','is_internal':false,'selection_mode':'preselect'};
+      input['assignments']=[...input['assignments'] as List,
+        {'fixture_rink_id':'triple','position':101,'display_name':'Fictional Opponent Alpha'},
+        {'fixture_rink_id':'triple','position':102,'display_name':'Fictional Opponent Beta'},
+        {'fixture_rink_id':'triple','position':201,'display_name':'Fictional Marker'},
+      ];
+      final data=TeamSheetBuilderService.buildFromAuthorizedPayload(input).data;
+      expect(data.isInternal,isFalse);
+      expect(data.rinks.first.opponents,['Fictional Opponent Alpha','Fictional Opponent Beta','']);
+      expect(data.rinks.first.marker,'Fictional Marker');
+      final bytes=await buildTeamSheetPdf(data);
+      expect(bytes.take(4),[37,80,68,70]);
+      await Directory('tmp').create(recursive:true);
+      await File('tmp/external-${home ? 'home' : 'away'}-sheet-regression.pdf').writeAsBytes(bytes);
+    });
+  }
+
   test('PDF data retains draft and published selection status', () {
     for (final status in ['draft', 'published']) {
       final input = payload();

@@ -1,3 +1,4 @@
+import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 import '../clubs/club_registration_screen.dart';
 import '../scorecards/scorecard_recovery_host.dart';
 import 'package:flutter/material.dart';
@@ -53,40 +54,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   static const String _debugPassword = 'password';
 
-  String _backgroundImageForWidth(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final width = size.width;
-    final shortestSide = size.shortestSide;
-
-    final requested = _brandingSetNo;
-
-    String fileName;
-
-    if (width >= 1000) {
-      fileName = 'auth_bg_desktop_$requested.png';
-    } else if (shortestSide >= 600) {
-      fileName = 'auth_bg_tablet_$requested.png';
-    } else {
-      fileName = 'auth_bg_phone_$requested.png';
-    }
-
-    final assetPath = 'assets/images/$fileName';
-
-    // TEMPORARY FALLBACKS
-    const existingBrandingSets = {0, 2};
-
-    if (!existingBrandingSets.contains(requested)) {
-      if (width >= 1000) {
-        return 'assets/images/auth_bg_desktop_0.png';
-      } else if (shortestSide >= 600) {
-        return 'assets/images/auth_bg_tablet_0.png';
-      } else {
-        return 'assets/images/auth_bg_phone_0.png';
-      }
-    }
-
-    return assetPath;
-  }
+  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
+    MediaQuery.sizeOf(context), branding: ({0, 2}.contains(_brandingSetNo) ? _brandingSetNo : 0), auth: true);
 
   Widget _buildOverlayField({
     required TextEditingController controller,
@@ -756,8 +725,8 @@ class _AuthScreenState extends State<AuthScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              imagePath,
+            child: Image(
+              image: appBackgroundProvider(context, imagePath),
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
             ),

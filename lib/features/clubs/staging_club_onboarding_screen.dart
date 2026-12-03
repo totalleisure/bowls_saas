@@ -313,8 +313,14 @@ class _StagingClubOnboardingScreenState
         _town.text = '${place['townCity'] ?? ''}';
         _postcode.text = '${place['postcode'] ?? ''}';
         _venueEdited = true;
+        // This read-only address has already been chosen and verified.
+        _venueDecisionKey = _venueQueryKey;
         _placeMetadata = {
-          if (place['source'] != 'website') 'google_place_id': place['placeId'],
+          if (place['source'] != 'website')
+            'google_place_id':
+                const ['saved_venue', 'manual'].contains(place['source'])
+                ? place['googlePlaceId']
+                : place['placeId'],
           'latitude': place['latitude'],
           'longitude': place['longitude'],
           'website_url': place['websiteUrl'],
@@ -1225,6 +1231,12 @@ class _StagingClubOnboardingScreenState
                               Text(
                                 _registration!['place']['source'] == 'website'
                                     ? 'Your club and address were confirmed from its website. Contact Wayne if a correction is needed.'
+                                    : _registration!['place']['source'] ==
+                                          'manual'
+                                    ? 'Your email is verified. These are the club details you entered before verifying your email.'
+                                    : _registration!['place']['source'] ==
+                                          'saved_venue'
+                                    ? 'This address was already held in the Bowls App. Your email is verified.'
                                     : 'Your club and address were confirmed from Google. Contact Wayne if a correction is needed.',
                               ),
                               _field('Address line 1', _address),

@@ -36,6 +36,10 @@ const onboardingFixtureColours =
         background: Color(0xffBFDBFE),
         foreground: Color(0xff1E3A8A),
       ),
+      'External Fixture': (
+        background: Color(0xffDBEAFE),
+        foreground: Color(0xff1D4ED8),
+      ),
       'Member rink bookings': (
         background: Color(0xffDBEAFE),
         foreground: Color(0xff1D4ED8),

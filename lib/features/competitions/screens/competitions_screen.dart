@@ -4,6 +4,7 @@ import '../../clubs/club_access.dart';
 import '../competition_repository.dart';
 import 'competition_setup_screen.dart';
 import 'competition_season_screen.dart';
+import 'competition_reminder_settings_screen.dart';
 
 class CompetitionsScreen extends StatefulWidget {
   final String clubId, clubName;
@@ -88,6 +89,19 @@ class _CompetitionsScreenState extends State<CompetitionsScreen> {
     appBar: AppBar(
       title: const Text('Competitions'),
       actions: [
+        if (manage && !loading)
+          IconButton(
+            tooltip: 'Competition reminders',
+            icon: const Icon(Icons.notifications_active_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CompetitionReminderSettingsScreen(
+                  clubId: widget.clubId,
+                  repository: repo,
+                ),
+              ),
+            ),
+          ),
         IconButton(
           tooltip: 'Refresh',
           onPressed: loading ? null : load,

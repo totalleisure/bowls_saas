@@ -31,6 +31,7 @@ class _ClubReportsScreenState extends State<ClubReportsScreen>
   String? _error;
   String _search = '';
   bool _guestsOnly = false;
+  String _revisionFilter = 'All';
   @override
   void initState() {
     super.initState();
@@ -371,6 +372,61 @@ class _ClubReportsScreenState extends State<ClubReportsScreen>
           'Recording starts $start. Earlier login counts and screen views are unavailable, rather than zero. Logins are account-wide across Clubs. App visits count once per Club/account per App process, including a saved session. Screen views include returning to a screen. Token refresh and ordinary widget rebuilds do not count as new visits.',
         ),
         const SizedBox(height: 12),
+        Text(
+          'App versions and builds',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const Text(
+          'Latest reports from each installation, independent of the selected activity dates. '
+          'Older builds are compared with the highest reported build for the same platform '
+          'or the configured latest release, whichever is higher. This does not mean an update '
+          'is already available in every store. Unknown means the app has not supplied a revision. '
+          'Old apps cannot report their version retrospectively. Check the last-reported date; '
+          'a person may use more than one device.',
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final filter in ['All', 'Older reported build', 'Unknown'])
+              ChoiceChip(
+                label: Text(filter),
+                selected: _revisionFilter == filter,
+                onSelected: (_) => setState(() => _revisionFilter = filter),
+              ),
+          ],
+        ),
+        _table(
+          [
+            'Member',
+            'Platform / device',
+            'Version',
+            'Build',
+            'Status',
+            'Last reported',
+          ],
+          r.appRevisions
+              .where(
+                (row) =>
+                    _revisionFilter == 'All' ||
+                    row['status'] == _revisionFilter,
+              )
+              .map(
+                (row) => [
+                  '${row['surname']}, ${row['forename']}',
+                  '${row['platform'] ?? 'Unknown'}${row['device_number'] == null ? '' : ' / ${row['device_number']}'}',
+                  '${row['app_version'] ?? 'Unknown'}',
+                  '${row['app_build'] ?? 'Unknown'}',
+                  '${row['status']}',
+                  row['last_reported_at'] == null
+                      ? 'Not recorded'
+                      : DateFormat('dd MMM yyyy HH:mm').format(
+                          DateTime.parse(row['last_reported_at']).toLocal(),
+                        ),
+                ],
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 20),
         const Text(
           'This App records visits and screen views. Older installed versions cannot send these figures. These are not download counts or time spent. No typed text is recorded. The latest sign-in date alone cannot prove all activity during a historical period.',
         ),

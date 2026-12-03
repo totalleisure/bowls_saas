@@ -19,7 +19,143 @@ Future<void> enter(WidgetTester t, String label, String value) async {
   await t.pumpAndSettle();
 }
 
+Future<void> choose(WidgetTester t, int index) async {
+  final item=find.byType(ListTile).at(index);
+  await t.ensureVisible(item); await t.pumpAndSettle(); await t.tap(item); await t.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('same-name Google club stays separate; only the selected address is applied', (t) async {
+    await t.pumpWidget(MaterialApp(home:ClubRegistrationScreen(request:(data) async {
+      final entered=Map<String,dynamic>.from(data['place'] as Map);
+      return {'request_id':'request','match_source':'google','needs_selection':true,
+        'places':[{...entered,'source':'manual','placeId':'manual_original','formattedAddress':'Croydon Road, Hayes, BR2 7AL','duplicates':[]},
+        {'name':'Hayes Bowls Club','placeId':'GoogleHayes','addressLine1':'18A Botwell Lane','addressLine2':'','townCity':'Hayes','postcode':'UB3 2AA','formattedAddress':'18A Botwell Lane, Hayes, UB3 2AA','duplicates':['Hayes Bowls Club']}],
+      };
+    })));
+    await tap(t,'Enter my club details manually');
+    await enter(t,'Club name','Hayes Bowls Club');
+    await enter(t,'Playing address line 1','Croydon Road');
+    await enter(t,'Town or city','Hayes');
+    await enter(t,'Postcode','BR2 7AL');
+    await tap(t,'Check my club details');
+    expect(find.byType(ListTile),findsNWidgets(2));
+    expect(t.widget<TextField>(field('Playing address line 1')).controller!.text,'Croydon Road');
+    expect(t.widget<TextField>(field('Postcode')).controller!.text,'BR2 7AL');
+    expect(find.byIcon(Icons.check_circle),findsNothing);
+    expect(find.text('Send my verification code'),findsNothing);
+    await choose(t,1);
+    expect(t.widget<TextField>(field('Playing address line 1')).controller!.text,'18A Botwell Lane');
+    expect(t.widget<TextField>(field('Postcode')).controller!.text,'UB3 2AA');
+    expect(find.text('This club is already using the Bowls App'),findsOneWidget);
+    await choose(t,0);
+    expect(t.widget<TextField>(field('Playing address line 1')).controller!.text,'Croydon Road');
+    expect(t.widget<TextField>(field('Postcode')).controller!.text,'BR2 7AL');
+    expect(find.byType(ClubRegistrationContact),findsNothing);
+    expect(find.text('Send my verification code'),findsOneWidget);
+  });
+
+  testWidgets('missing postcode stays on manual form, highlights it and permits correction', (t) async {
+    var requests=0;
+    await t.pumpWidget(MaterialApp(home:ClubRegistrationScreen(request:(data) async {
+      requests++; final p=Map<String,dynamic>.from(data['place'] as Map);
+      if ('${p['postcode'] ?? ''}'.isEmpty) return {'error':'Please enter the postcode.','field':'postcode'};
+      return {'request_id':'request','places':[{...p,'source':'manual','placeId':'manual_test','formattedAddress':'28 Wynell Road, Forest Hill, SE23 2LW'}]};
+    })));
+    await tap(t,'Enter my club details manually');
+    await enter(t,'Club name','Forest Hill Bowling Club');
+    await enter(t,'Playing address line 1','28 Wynell Road');
+    await enter(t,'Town or city','Forest Hill');
+    await tap(t,'Check my club details');
+    expect(requests,0);
+    expect(find.text('Please enter the postcode.'),findsOneWidget);
+    expect(find.byType(ClubRegistrationContact),findsNothing);
+    expect(t.widget<TextField>(field('Postcode')).focusNode!.hasFocus,isTrue);
+    await enter(t,'Postcode','SE23 2LW');
+    await tap(t,'Check my club details');
+    expect(requests,1); expect(find.text('Send my verification code'),findsNothing);
+    await choose(t,0); expect(find.text('Send my verification code'),findsOneWidget);
+    expect(find.text('Please enter the postcode.'),findsNothing);
+  });
+
+  testWidgets(
+    'manual entry is available immediately and still requires email verification',
+    (t) async {
+      final actions = <String>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: ClubRegistrationScreen(
+            request: (data) async {
+              actions.add(data['action'] as String);
+              expect(data['action'], 'manual');
+              final place = Map<String, dynamic>.from(data['place'] as Map);
+              return {
+                'request_id': 'request',
+                'places': [
+                  {
+                    ...place,
+                    'source': 'manual',
+                    'placeId': 'manual_test',
+                    'formattedAddress': '1 Green Road, Test Town, TE1 1ST',
+                  },
+                ],
+              };
+            },
+          ),
+        ),
+      );
+      await tap(t, 'Enter my club details manually');
+      await enter(t, 'Club name', 'Test Manual Bowls Club');
+      await enter(t, 'Playing address line 1', '1 Green Road');
+      await enter(t, 'Town or city', 'Test Town');
+      await enter(t, 'Postcode', 'TE1 1ST');
+      await tap(t, 'Check my club details');
+      expect(actions, ['manual']);
+      expect(find.text('Your entered club and address'), findsOneWidget);
+      expect(find.text('Send my verification code'), findsNothing);
+      await choose(t,0);
+      expect(find.text('Send my verification code'), findsOneWidget);
+      expect(find.text('Verify email and continue'), findsNothing);
+      await enter(t, 'Playing address line 1', '2 Green Road');
+      expect(find.text('Send my verification code'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'saved venue identifies its source and still requires email verification',
+    (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: ClubRegistrationScreen(
+            request: (data) async => {
+              'request_id': 'request',
+              'places': [
+                {
+                  'source': 'saved_venue',
+                  'placeId': 'saved_test',
+                  'name': 'Met Police Hayes Bowls Club',
+                  'formattedAddress': 'Croydon Road, BR2 7AL',
+                },
+              ],
+            },
+          ),
+        ),
+      );
+      await enter(t, 'Club name and town or postcode', 'Met Police Hayes');
+      await tap(t, 'Find my club');
+      expect(
+        find.text('Address already held in the Bowls App'),
+        findsOneWidget,
+      );
+      await t.ensureVisible(find.byType(ListTile));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(ListTile));
+      await t.pumpAndSettle();
+      expect(find.text('Send my verification code'), findsOneWidget);
+      expect(find.text('Verify email and continue'), findsNothing);
+    },
+  );
+
   testWidgets('Secretary can verify own website after a missing Maps match', (
     t,
   ) async {

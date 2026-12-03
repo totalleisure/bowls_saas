@@ -19,6 +19,7 @@ class MemberEditScreen extends StatefulWidget {
   final bool canManageMembers;
 
   final bool initialIsCoach;
+  final bool initialIsSteward;
   final String? initialCoachingAward;
 
   final bool isOwnRecord;
@@ -32,6 +33,7 @@ class MemberEditScreen extends StatefulWidget {
     required this.initialActive,
     required this.canManageMembers,
     required this.initialIsCoach,
+    this.initialIsSteward = false,
     required this.isOwnRecord,
     this.initialCoachingAward,
   });
@@ -57,6 +59,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
   late final TextEditingController _genderSelfDescribed;
 
   late bool _isCoach;
+  late bool _isSteward;
   late final TextEditingController _coachingAward;
 
   late final TextEditingController _homePhone;
@@ -89,6 +92,21 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     if (_hasUnsavedChanges) return;
     setState(() => _hasUnsavedChanges = true);
   }
+
+  Widget _stewardField() => CheckboxListTile(
+    contentPadding: EdgeInsets.zero,
+    title: const Text('Steward'),
+    subtitle: const Text(
+      'Can volunteer as captain or vice-captain on enabled club fixtures, '
+      'with the usual rights to manage that fixture.',
+    ),
+    value: _isSteward,
+    onChanged: (value) {
+      if (value == null) return;
+      setState(() => _isSteward = value);
+      _markDirty();
+    },
+  );
 
   @override
   void initState() {
@@ -134,6 +152,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     _originalRole = _role;
     _active = widget.initialActive;
     _isCoach = widget.initialIsCoach;
+    _isSteward = widget.initialIsSteward;
     _coachingAward = TextEditingController(
       text: widget.initialCoachingAward ?? '',
     );
@@ -304,6 +323,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
               'role': _role,
               'is_active': _active,
               'is_coach': _isCoach,
+              'is_steward': _isSteward,
               'coaching_award': _coachingAward.text.trim().isEmpty
                   ? null
                   : _coachingAward.text.trim(),
@@ -546,18 +566,18 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     child: Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: OutlinedButton.icon(
-      style: memberAccountActionStyle(context),
-      onPressed: () => showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AdminPasswordResetDialog(
-          clubId: widget.clubId,
-          memberProfileId: widget.memberProfileId,
-          memberName: '${_firstName.text} ${_lastName.text}'.trim(),
+        style: memberAccountActionStyle(context),
+        onPressed: () => showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => AdminPasswordResetDialog(
+            clubId: widget.clubId,
+            memberProfileId: widget.memberProfileId,
+            memberName: '${_firstName.text} ${_lastName.text}'.trim(),
+          ),
         ),
-      ),
-      icon: const Icon(Icons.lock_reset),
-      label: const Text('Reset member password'),
+        icon: const Icon(Icons.lock_reset),
+        label: const Text('Reset member password'),
       ),
     ),
   );
@@ -871,6 +891,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
               },
             ),
 
+            _stewardField(),
             if (_isCoach) _field('Coaching award', _coachingAward),
           ],
         ],
@@ -884,19 +905,19 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
           const SizedBox(height: 16),
           OutlinedButton.icon(
             style: memberAccountActionStyle(context),
-                onPressed: _openEmailAction,
+            onPressed: _openEmailAction,
             icon: const Icon(Icons.lock_outline),
             label: const Text('Manage login & security'),
           ),
           if (widget.canManageMembers) ...[
             const SizedBox(height: 8),
             _resetPasswordButton(),
-          if (widget.canManageMembers && !_captainManaged)
-            AdminConfirmationEmailAction(
-              key: ValueKey('confirmation-${_email.text}'),
-              clubId: widget.clubId,
-              memberProfileId: widget.memberProfileId,
-            ),
+            if (widget.canManageMembers && !_captainManaged)
+              AdminConfirmationEmailAction(
+                key: ValueKey('confirmation-${_email.text}'),
+                clubId: widget.clubId,
+                memberProfileId: widget.memberProfileId,
+              ),
           ],
         ]),
     ];
@@ -1136,7 +1157,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                               alignment: Alignment.centerLeft,
                               child: OutlinedButton.icon(
                                 style: memberAccountActionStyle(context),
-                onPressed: _openEmailAction,
+                                onPressed: _openEmailAction,
                                 icon: const Icon(Icons.alternate_email),
                                 label: Text(
                                   widget.isOwnRecord
@@ -1399,6 +1420,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                               },
                             ),
 
+                            _stewardField(),
                             if (_isCoach)
                               _field('Coaching award', _coachingAward),
                           ],

@@ -5,23 +5,34 @@ class DiaryListFilter {
   final DashboardFixtureFilter fixtures;
   final String location;
   final String team;
+  final bool myInvolvementOnly;
   const DiaryListFilter({
     this.fixtures = DashboardFixtureFilter.empty,
     this.location = 'all',
     this.team = 'all',
+    this.myInvolvementOnly = false,
   });
   bool get isFiltered =>
-      fixtures.isFiltered || location != 'all' || team != 'all';
+      fixtures.isFiltered ||
+      location != 'all' ||
+      team != 'all' ||
+      myInvolvementOnly;
   DiaryListFilter copyWith({
     DashboardFixtureFilter? fixtures,
     String? location,
     String? team,
+    bool? myInvolvementOnly,
   }) => DiaryListFilter(
     fixtures: fixtures ?? this.fixtures,
     location: location ?? this.location,
     team: team ?? this.team,
+    myInvolvementOnly: myInvolvementOnly ?? this.myInvolvementOnly,
   );
   bool matches(Map<String, dynamic> entry, DateTime now) {
+    if (myInvolvementOnly &&
+        (entry['_involvement'] as List? ?? const []).isEmpty) {
+      return false;
+    }
     final type = Map<String, dynamic>.from(
       entry['competition_type'] as Map? ?? {},
     );
@@ -66,6 +77,7 @@ class DiaryListFilter {
     'fixtures': fixtures.toJson(),
     'location': location,
     'team': team,
+    'myInvolvementOnly': myInvolvementOnly,
   };
   factory DiaryListFilter.fromJson(Map<String, dynamic> json) =>
       DiaryListFilter(
@@ -74,6 +86,7 @@ class DiaryListFilter {
         ),
         location: json['location'] as String? ?? 'all',
         team: json['team'] as String? ?? 'all',
+        myInvolvementOnly: json['myInvolvementOnly'] == true,
       );
   static String storageKey(String userId, String clubId) =>
       'diary.list.filters.v1.$userId.$clubId';

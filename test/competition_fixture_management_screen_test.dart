@@ -111,6 +111,8 @@ Future<void> open(WidgetTester t, FakeManagement repo) async {
 Future<void> pick(WidgetTester t) async {
   await t.tap(find.text('Change date, time, green or rink'));
   await t.pumpAndSettle();
+  await t.tap(find.text('R1'));
+  await t.pumpAndSettle();
   await t.tap(find.text('Use selected rinks'));
   await t.pumpAndSettle();
 }

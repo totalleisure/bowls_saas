@@ -134,6 +134,38 @@ Uint8List buildReportExcel(ClubReport report) {
         ],
       ),
     ],
+    'App revisions': [
+      [
+        'Surname',
+        'Forename',
+        'Email',
+        'Active membership',
+        'Platform',
+        'Device',
+        'Version',
+        'Build',
+        'Status',
+        'Last reported (UTC)',
+        'Comparison build',
+      ],
+      ...report.appRevisions.map(
+        (r) => [
+          r['surname'],
+          r['forename'],
+          r['email'],
+          r['active'] == true ? 'Yes' : 'No',
+          r['platform'] ?? 'Unknown',
+          r['device_number'],
+          r['app_version'] ?? 'Unknown',
+          r['app_build'],
+          r['status'],
+          r['last_reported_at'] == null
+              ? null
+              : DateTime.parse(r['last_reported_at']),
+          r['latest_build'],
+        ],
+      ),
+    ],
     'Screen views': [
       ['Screen', 'Platform', 'Views', 'Unique members'],
       ...report.screens.map(

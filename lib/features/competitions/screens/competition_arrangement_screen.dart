@@ -8,6 +8,7 @@ import '../../fixtures/fixture_details_page.dart';
 import '../competition_repository.dart';
 import '../competition_arrangement_repository.dart';
 import 'competition_rink_selection_screen.dart';
+import '../../fixtures/member_fixture_creation_page.dart';
 
 class CompetitionArrangementScreen extends StatefulWidget {
   final CompetitionData data;
@@ -79,6 +80,12 @@ class _CompetitionArrangementScreenState
   }
 
   Future<void> chooseTime() async {
+    // The injected window picker remains available for existing callers/tests.
+    // Normal competition bookings use the shared Book a Rink selector directly.
+    if (widget.windowPicker == null) {
+      await chooseSharedRinks();
+      return;
+    }
     final minutes = (settings['booking_minutes'] as num?)?.toInt() ?? 150;
     final window = widget.windowPicker != null
         ? await widget.windowPicker!(
@@ -133,6 +140,53 @@ class _CompetitionArrangementScreenState
       if (result != null && mounted) {
         setState(() {
           choice = result;
+          error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => choosingRinks = false);
+    }
+  }
+
+  Future<void> chooseSharedRinks() async {
+    if (choosingRinks || saving) return;
+    setState(() {
+      choosingRinks = true;
+      error = null;
+    });
+    try {
+      final clubId = widget.data.competition['club_id'].toString();
+      final type = await repo.bookingType(clubId, widget.data.competition);
+      if (!mounted) return;
+      final result = await Navigator.of(context).push<RinkSelectionResult>(
+        MaterialPageRoute(
+          builder: (_) => MemberFixtureCreationPage(
+            clubId: clubId,
+            clubName: widget.data.competition['name'].toString(),
+            repository: repo.rinkBookingRepository,
+            initialDate: choice?.start,
+            initialGreenId: choice?.green['id']?.toString(),
+            selectionRequest: RinkSelectionRequest(
+              fixtureType: type,
+              rinksRequired: rinksRequired,
+              durationMinutes: choice != null
+                  ? choice!.end.difference(choice!.start).inMinutes
+                  : (settings['booking_minutes'] as num?)?.toInt() ?? 150,
+            ),
+          ),
+        ),
+      );
+      if (result != null && mounted) {
+        setState(() {
+          choice = CompetitionBookingChoice(
+            green: result.green,
+            start: result.start,
+            end: result.end,
+            rinkLabels: result.labels,
+            orientation: result.orientation,
+          );
           error = null;
         });
       }
@@ -337,7 +391,9 @@ class _CompetitionArrangementScreenState
                                 icon: const Icon(Icons.calendar_month),
                                 label: Text(
                                   choice == null
-                                      ? 'Choose date and time'
+                                      ? (widget.windowPicker == null
+                                            ? 'Book a rink'
+                                            : 'Choose date and time')
                                       : 'Change date, time or rink',
                                 ),
                               ),

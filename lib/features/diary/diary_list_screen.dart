@@ -1,3 +1,4 @@
+import 'package:bowls_saas/core/widgets/club_page_background.dart';
 import '../reports/club_usage.dart';
 import '../fixtures/next_fixture_reminder_button.dart';
 import 'diary_involvement.dart';
@@ -328,7 +329,9 @@ class _DiaryListScreenState extends State<DiaryListScreen>
         );
         return;
       }
-      if (!_filter.matches(next, _today) ||
+      // The next-match lookup already proves this is our accepted selection;
+      // its compact result does not carry the list's involvement badges.
+      if (!_filter.copyWith(myInvolvementOnly: false).matches(next, _today) ||
           !diaryEntryMatchesSearch(next, _searchText)) {
         final open = await showDialog<bool>(
           context: context,
@@ -561,7 +564,7 @@ class _DiaryListScreenState extends State<DiaryListScreen>
     final after = _datedCards(visible.where((e) => !_beforeAnchor(e)).toList());
     final hidden = _entries.length - visible.length;
     final teamIds = _teams.map((e) => e['id'].toString()).toSet();
-    return Scaffold(
+    return ClubPageBackground(child: Scaffold(
       appBar: AppBar(
         title: const Text('Diary · List'),
         actions: [
@@ -653,6 +656,16 @@ class _DiaryListScreenState extends State<DiaryListScreen>
                               : 'All activity',
                         ),
                       ),
+                      FilterChip(
+                        avatar: const Icon(Icons.person, size: 18),
+                        label: const Text('My involvement'),
+                        selected: _filter.myInvolvementOnly,
+                        onSelected: !_ready || _busy
+                            ? null
+                            : (selected) => _saveFilter(
+                                _filter.copyWith(myInvolvementOnly: selected),
+                              ),
+                      ),
                       DropdownButton<String>(
                         value: _filter.location,
                         items: const [
@@ -713,7 +726,11 @@ class _DiaryListScreenState extends State<DiaryListScreen>
                         'Showing ${visible.length} of ${_entries.length} diary entries · $hidden filtered out',
                       ),
                       if (_narrowed)
-                        TextButton(
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFB3261E),
+                            foregroundColor: Colors.white,
+                          ),
                           onPressed: _busy
                               ? null
                               : () {
@@ -767,7 +784,9 @@ class _DiaryListScreenState extends State<DiaryListScreen>
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  _narrowed
+                  _filter.myInvolvementOnly && _involvementError != null
+                      ? 'Your involvement could not be checked. Refresh or turn off My involvement to browse all activity.'
+                      : _narrowed
                       ? 'No entries match your filters or search in these dates.'
                       : 'No diary entries in these dates.',
                 ),
@@ -838,7 +857,7 @@ class _DiaryListScreenState extends State<DiaryListScreen>
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -864,6 +883,7 @@ class DiaryEntryCard extends StatelessWidget {
     final scheme = type['colour_scheme'] as Map? ?? {};
     final isCancelled = entry['cancelled_at'] != null;
     final maintenance = entry['_maintenance'] == true;
+    final involvement = entry['_involvement'] as List? ?? const [];
     final usesRinks = type['uses_rinks'] != false;
     final start = parseClubTime(entry['start_at'] as String);
     final end = entry['end_at'] == null
@@ -983,7 +1003,19 @@ class DiaryEntryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: foreground),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (involvement.isNotEmpty) ...[
+                    Tooltip(
+                      message: 'Your involvement: ${involvement.join(', ')}',
+                      child: Icon(Icons.person, color: foreground, size: 22),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  Icon(Icons.chevron_right, color: foreground),
+                ],
+              ),
             ],
           ),
         ),

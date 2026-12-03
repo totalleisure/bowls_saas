@@ -139,7 +139,7 @@ class MemberBookingRepository {
           .eq('club_id', clubId)
           .eq('is_active', true)
           .eq('uses_rinks', true)
-          .order('name'),
+          .order('name', ascending: true),
     );
     final windows = await loadBookingWindows(client, clubId);
     return rows.map((row) => {...row, 'booking_windows': windows}).toList();
@@ -182,17 +182,16 @@ class MemberBookingRepository {
       await client
           .from('competition_types')
           .select(
-            'id, name, section, default_rinks_required, default_players_per_rink, default_format, default_duration_minutes, lock_duration, lock_format, lock_rinks, lock_participation, bookable_by_members, booking_start_times_enabled, dress_code, '
+            'id, name, section, is_internal, uses_rinks, selection_mode, bookable_by_members, default_rinks_required, default_players_per_rink, default_format, default_duration_minutes, lock_duration, lock_format, lock_rinks, lock_participation, booking_start_times_enabled, dress_code, '
             'colour_scheme:fixture_colour_schemes(background_hex, foreground_hex)',
           )
           .eq('club_id', clubId)
           .eq('is_active', true)
           .eq('bookable_by_members', true)
-          .eq('is_internal', true)
           .eq('uses_rinks', true)
           .eq('team_selection_enabled', true)
           .eq('selection_mode', 'preselect')
-          .order('name'),
+          .order('name', ascending: true),
     );
     if (rows.isEmpty) return rows;
     final windows = await loadBookingWindows(client, clubId);
@@ -208,7 +207,7 @@ class MemberBookingRepository {
             )
             .eq('club_id', clubId)
             .eq('is_home_venue', true)
-            .order('name'),
+            .order('name', ascending: true),
       );
 
   Future<List<Map<String, dynamic>>> greens(
@@ -222,7 +221,7 @@ class MemberBookingRepository {
           'is_outdoor, uses_sunset_cutoff, sunset_booking_offset_minutes',
         )
         .eq('venue_id', venueId)
-        .order('name'),
+        .order('name', ascending: true),
   );
 
   Future<MemberBookingDay> day(

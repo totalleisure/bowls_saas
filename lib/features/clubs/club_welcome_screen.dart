@@ -1,3 +1,4 @@
+import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'club_start_screen.dart';
@@ -84,12 +85,8 @@ class _ClubWelcomeScreenState extends State<ClubWelcomeScreen> {
     });
   }
 
-  String _background(double width) =>
-      'assets/images/blank_bg_${width < 650
-          ? 'phone'
-          : width < 1100
-          ? 'tablet'
-          : 'desktop'}_$_brandingSetNo.png';
+  String _background(double width) => builtinBackgroundForSize(
+      Size(width, MediaQuery.sizeOf(context).height), branding: _brandingSetNo);
 
   Future<void> _setStartingView(int? index) async {
     setState(() => _saving = true);
@@ -281,7 +278,7 @@ class _ClubWelcomeScreenState extends State<ClubWelcomeScreen> {
       return DecoratedBox(
         decoration: BoxDecoration(
           image: DecorationImage(
-            image: AssetImage(_background(size.maxWidth)),
+            image: appBackgroundProvider(context, _background(size.maxWidth)),
             fit: BoxFit.cover,
             colorFilter: ColorFilter.mode(
               Colors.white.withValues(alpha: .65),
@@ -482,7 +479,7 @@ class _ClubWelcomeScreenState extends State<ClubWelcomeScreen> {
       return Container(
         decoration: BoxDecoration(
           image: DecorationImage(
-            image: AssetImage(_background(constraints.maxWidth)),
+            image: appBackgroundProvider(context, _background(constraints.maxWidth)),
             fit: BoxFit.cover,
             colorFilter: ColorFilter.mode(
               Colors.white.withValues(alpha: .65),

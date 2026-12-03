@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'services/backgrounds/app_background_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,14 +21,21 @@ Future<void> main() async {
     anonKey: Secrets.supabaseAnonKey,
   );
 
+  unawaited(AppBackgroundService.instance.start(
+    projectUrl: Secrets.supabaseUrl,
+    fetchConfiguration: () async => List<Map<String, dynamic>>.from(
+      await Supabase.instance.client.from('app_backgrounds').select().eq('enabled', true),
+    ),
+  ));
+
   final policyService = AppVersionPolicyService.supabase();
   final versionPolicy = await policyService.load();
 
   runApp(
-    BowlsVersionGate(
+    AppBackgroundScope(child: BowlsVersionGate(
       versionPolicy: versionPolicy,
       reloadPolicy: policyService.load,
-    ),
+    )),
   );
 }
 

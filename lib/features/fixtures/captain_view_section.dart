@@ -1,3 +1,4 @@
+import 'fixture_official_labels.dart';
 // Captain response local-state collapsibles: 20260730-v1.
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -93,9 +94,11 @@ class _CaptainViewSectionState extends State<CaptainViewSection> {
       _isCaptain = isCaptain;
 
       if (isCaptain) {
-        _viewerLabel = 'You are the captain.';
+        _viewerLabel =
+            'You are the ${FixtureOfficialLabels.forFixture(widget.fixture).captain.toLowerCase()}.';
       } else if (isViceCaptain) {
-        _viewerLabel = 'You are the vice-captain.';
+        _viewerLabel =
+            'You are the ${FixtureOfficialLabels.forFixture(widget.fixture).vice.toLowerCase()}.';
       } else if (isAdmin) {
         _viewerLabel = 'You are viewing as club admin.';
       } else if (isSuper) {
@@ -213,9 +216,7 @@ class _CaptainViewSectionState extends State<CaptainViewSection> {
         ListTile(
           onTap: onToggle,
           title: Text('$title (${rows.length})'),
-          trailing: Icon(
-            expanded ? Icons.expand_less : Icons.expand_more,
-          ),
+          trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
         ),
         if (expanded) ...[
           if (rows.isEmpty)

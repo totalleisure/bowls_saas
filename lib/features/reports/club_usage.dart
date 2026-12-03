@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final clubUsageObserver = RouteObserver<ModalRoute<void>>();
 
@@ -10,6 +12,34 @@ final clubUsageObserver = RouteObserver<ModalRoute<void>>();
 /// do not create visits. Returns from another page do count as screen views.
 class ClubUsage {
   static final _visited = <String>{};
+  static Future<Map<String, dynamic>>? _revision;
+  static Future<Map<String, dynamic>> _loadRevision() async {
+    final prefs = await SharedPreferences.getInstance();
+    var installation = prefs.getString('club_usage_installation_id');
+    if (installation == null) {
+      installation = const Uuid().v4();
+      await prefs.setString('club_usage_installation_id', installation);
+    }
+    String? version, build;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (RegExp(r'^[0-9A-Za-z.+_-]{1,40}$').hasMatch(info.version)) {
+        version = info.version;
+      }
+      if (RegExp(r'^[0-9]{1,9}$').hasMatch(info.buildNumber) &&
+          (int.tryParse(info.buildNumber) ?? 0) > 0) {
+        build = info.buildNumber;
+      }
+    } catch (_) {
+      // Missing platform information is Unknown, never an invented revision.
+    }
+    return {
+      'p_app_version': version,
+      'p_app_build': build,
+      'p_installation_id': installation,
+    };
+  }
+
   static String get platform => kIsWeb
       ? 'Web'
       : switch (defaultTargetPlatform) {
@@ -25,17 +55,27 @@ class ClubUsage {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
       if (user == null) return;
+      Map<String, dynamic>? revision;
+      try {
+        revision = await (_revision ??= _loadRevision());
+      } catch (_) {
+        _revision = null;
+      }
+      if (client.auth.currentUser?.id != user.id) return;
       final visitKey = '${user.id}:$clubId';
       Future<void> send(String kind) async {
         await client
             .rpc(
-              'record_club_usage',
+              revision == null
+                  ? 'record_club_usage'
+                  : 'record_club_usage_revision',
               params: {
                 'p_club_id': clubId,
                 'p_event_id': const Uuid().v4(),
                 'p_kind': kind,
                 'p_screen': screen,
                 'p_platform': platform,
+                ...?revision,
               },
             )
             .timeout(const Duration(seconds: 8));

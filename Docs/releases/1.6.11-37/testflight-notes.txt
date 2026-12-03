@@ -1,0 +1,10 @@
+Please test version 1.6.11 (37):
+
+1. Competition booking: start from a competition match card. Confirm the shared Book a Rink selector handles date, start and duration; even one available rink must be explicitly selected. Check occupied slots, locked format/rink count, return navigation and that only one linked fixture is created.
+2. External Fixtures: create home and away bookings as an ordinary member with Pre-Select locked. Away fixtures must not use home-green start-time restrictions or occupy home rinks. Check diary/day-list visibility for the booker, participating club teammate and unrelated member; home rink occupancy must remain visible.
+3. Stewards: a flagged Member may volunteer or replace an official on an eligible fixture, with confirmation and normal captain/vice rights. Open fixtures use Steward/Vice-Steward; RSVP uses Captain/Vice-captain. Team/member fixtures must not allow self-appointment. Check vice rink-count edits, green Save state and card-only refresh preserving scroll position.
+4. Diary List: verify involvement icons, playing/managing labels, My involvement combined with other filters, saved filter state and the red Clear Filter control.
+5. Backgrounds: check original club/Total Leisure branding on sign-in, Christmas artwork on member pages during December, opaque readable cards, PC resizing and phone/tablet rotation without flashing another theme.
+6. Competition communications: confirm Challenger/Opponent names and contacts in publication/next-round messages and player names in marker requests. In staging only, test seven-day reminders, unique exact fixture matching, duplicate prevention, ambiguous matches, started scorecards and overdue/late-booked secretary review. Verify secretary edits reach every home venue without changing other officers.
+
+Production automatic reminder switches remain OFF pending a separate activation decision. Do not send test reminders to real members or alter live fixture links merely to test. Record device/platform, fixture or competition, steps, expected/actual result and screenshot for any fault.

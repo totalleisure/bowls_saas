@@ -1,3 +1,4 @@
+import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 import '../members/inactive_member_invitations_screen.dart';
 import '../scorecards/scorecard_recovery_host.dart';
 import 'package:flutter/material.dart';
@@ -317,24 +318,8 @@ class _MyClubsScreenState extends State<MyClubsScreen> {
     );
   }
 
-  String _blankBackgroundImageForWidth(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final width = size.width;
-    final shortestSide = size.shortestSide;
-
-    const existingBrandingSets = {0, 2};
-    final suffix = existingBrandingSets.contains(_brandingSetNo)
-        ? _brandingSetNo
-        : 0;
-
-    if (width >= 1000) {
-      return 'assets/images/blank_bg_desktop_$suffix.png';
-    } else if (shortestSide >= 600) {
-      return 'assets/images/blank_bg_tablet_$suffix.png';
-    } else {
-      return 'assets/images/blank_bg_phone_$suffix.png';
-    }
-  }
+  String _blankBackgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
+    MediaQuery.sizeOf(context), branding: ({0, 2}.contains(_brandingSetNo) ? _brandingSetNo : 0), auth: false);
 
   Future<void> _loadRememberedBranding() async {
     final prefs = await SharedPreferences.getInstance();
@@ -473,8 +458,8 @@ class _MyClubsScreenState extends State<MyClubsScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              _blankBackgroundImageForWidth(context),
+            child: Image(
+              image: appBackgroundProvider(context, _blankBackgroundImageForWidth(context)),
               fit: BoxFit.cover,
             ),
           ),

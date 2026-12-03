@@ -56,6 +56,92 @@ ClubReport sample() => ClubReport(
 );
 
 void main() {
+  testWidgets(
+    'App Usage filters older reported devices without guessing Unknown',
+    (tester) async {
+      final r = sample();
+      r.members.first['login_enabled'] = true;
+      r.members.first['app_revisions'] = [
+        {
+          'platform': 'Windows',
+          'app_version': '1.6.9',
+          'app_build': 35,
+          'status': 'Older reported build',
+        },
+        {
+          'platform': 'Android',
+          'app_version': '1.6.10',
+          'app_build': 36,
+          'status': 'Latest reported build',
+        },
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClubReportsScreen(clubId: 'test', loader: (_, _) async => r),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('App Usage'));
+      await tester.pumpAndSettle();
+      final older = find.widgetWithText(ChoiceChip, 'Older reported build');
+      await tester.scrollUntilVisible(
+        older,
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(older);
+      await tester.pumpAndSettle();
+      expect(find.text('1.6.9'), findsOneWidget);
+      expect(find.text('1.6.10'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  test('App revisions retain each device and mark missing reports Unknown', () {
+    final r = sample();
+    r.members.first['login_enabled'] = true;
+    r.members.first['app_revisions'] = [
+      {
+        'platform': 'Windows',
+        'app_version': '1.6.9',
+        'app_build': 35,
+        'status': 'Older reported build',
+        'last_reported_at': '2026-11-24T10:00:00Z',
+      },
+      {
+        'platform': 'Android',
+        'app_version': '1.6.10',
+        'app_build': 36,
+        'status': 'Latest reported build',
+        'last_reported_at': '2026-11-24T11:00:00Z',
+      },
+    ];
+    r.members.add({
+      'surname': 'Unknown',
+      'forename': 'Member',
+      'login_enabled': true,
+    });
+    expect(r.appRevisions.length, 3);
+    expect(r.appRevisions.first['app_build'], 35);
+    expect(
+      r.appRevisions.where((r) => r['status'] == 'Unknown').single['app_build'],
+      isNull,
+    );
+    final zip = ZipDecoder().decodeBytes(buildReportExcel(r));
+    final text = zip.files
+        .where((f) => f.name.endsWith('.xml'))
+        .map((f) => utf8.decode(f.content as List<int>))
+        .join();
+    expect(text, contains('App revisions'));
+    expect(text, contains('Older reported build'));
+    expect(text, contains('1.6.9'));
+    expect(text, contains('1.6.10'));
+  });
   test('Top Users ranks measured usage and keeps Guest members separate', () {
     final r = sample();
     final members = <Map<String, dynamic>>[

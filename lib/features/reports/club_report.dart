@@ -11,6 +11,39 @@ class ClubReport {
   List<Map<String, dynamic>> get screens =>
       List<Map<String, dynamic>>.from(data['screens'] as List);
 
+  /// Latest device observations, independent of the activity reporting period.
+  List<Map<String, dynamic>> get appRevisions {
+    final rows = <Map<String, dynamic>>[];
+    for (final member in members.where((m) => m['login_enabled'] == true)) {
+      final devices = List<Map<String, dynamic>>.from(
+        member['app_revisions'] as List? ?? [],
+      );
+      for (final device
+          in devices.isEmpty
+              ? <Map<String, dynamic>>[
+                  {'status': 'Unknown'},
+                ]
+              : devices) {
+        rows.add({...member, ...device});
+      }
+    }
+    rows.sort((a, b) {
+      int rank(dynamic s) => s == 'Older reported build'
+          ? 0
+          : s == 'Unknown'
+          ? 1
+          : 2;
+      final status = rank(a['status']).compareTo(rank(b['status']));
+      if (status != 0) return status;
+      return '${a['surname']}, ${a['forename']}, ${a['platform']}'
+          .toLowerCase()
+          .compareTo(
+            '${b['surname']}, ${b['forename']}, ${b['platform']}'.toLowerCase(),
+          );
+    });
+    return rows;
+  }
+
   List<Map<String, dynamic>> get guestMembers => members
       .where((m) => m['member_type']?.toString().toLowerCase() == 'guest')
       .toList();

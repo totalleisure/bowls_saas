@@ -1,3 +1,4 @@
+import 'member_fixture_workflow.dart';
 import 'fixture_type_booking_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +10,31 @@ import 'create_fixture_page.dart';
 import 'member_booking_repository.dart';
 import 'widgets/member_booking_timeline.dart';
 
+/// Lets an existing workflow choose a slot without creating a member fixture.
+class RinkSelectionRequest {
+  const RinkSelectionRequest({
+    required this.fixtureType,
+    required this.rinksRequired,
+    required this.durationMinutes,
+  });
+  final Map<String, dynamic> fixtureType;
+  final int rinksRequired, durationMinutes;
+}
+
+class RinkSelectionResult {
+  const RinkSelectionResult({
+    required this.green,
+    required this.start,
+    required this.end,
+    required this.labels,
+    this.orientation,
+  });
+  final Map<String, dynamic> green;
+  final DateTime start, end;
+  final List<String> labels;
+  final String? orientation;
+}
+
 class MemberFixtureCreationPage extends StatefulWidget {
   const MemberFixtureCreationPage({
     super.key,
@@ -18,8 +44,10 @@ class MemberFixtureCreationPage extends StatefulWidget {
     this.initialDate,
     this.initialGreenId,
     this.initialRinkLabel,
+    this.selectionRequest,
   });
   final String clubId, clubName;
+  final RinkSelectionRequest? selectionRequest;
   final MemberBookingRepository? repository;
   final DateTime? initialDate;
   final String? initialGreenId, initialRinkLabel;
@@ -41,20 +69,25 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
   int _request = 0;
   bool _initialApplied = false;
   bool _adminBooking = false;
+  String? _selectionOrientation;
+  bool get _selectionOnly => widget.selectionRequest != null;
   bool _homeBookingChosen = false;
   int? _rinkCountOverride;
   final List<String> _selectedLabels = [];
   int get _requiredRinks =>
+      widget.selectionRequest?.rinksRequired ??
       ((!_adminBooking && _type?['lock_rinks'] == true
                   ? null
                   : _rinkCountOverride) ??
               (_type?['default_rinks_required'] as num?)?.toInt() ??
               1)
           .clamp(1, 99);
-  bool get _continueToDetails => _adminBooking || _requiredRinks > 1;
+  bool get _continueToDetails =>
+      _adminBooking || _requiredRinks > 1 || isExternalMemberFixtureType(_type);
 
   void _changeRinkCount(int count) {
-    if (!_adminBooking && _type?['lock_rinks'] == true) return;
+    if (_selectionOnly || (!_adminBooking && _type?['lock_rinks'] == true))
+      return;
     setState(() {
       _rinkCountOverride = count;
       if (_selectedLabels.length > count)
@@ -65,7 +98,8 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
   }
 
   Widget _rinkCountControl() {
-    final locked = !_adminBooking && _type?['lock_rinks'] == true;
+    final locked =
+        _selectionOnly || (!_adminBooking && _type?['lock_rinks'] == true);
     final free = _start == null
         ? null
         : _day!.availableRinks(_start!, _labels, duration: _duration);
@@ -122,11 +156,14 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
           ],
         ),
         if (locked)
-          const Text(
-            'Rink count is set by this Fixture Type.',
+          Text(
+            _selectionOnly
+                ? 'Rink count is set by this competition.'
+                : 'Rink count is set by this Fixture Type.',
             style: TextStyle(fontSize: 12),
           ),
-        if (_adminBooking &&
+        if (!_selectionOnly &&
+            _adminBooking &&
             _type?['lock_rinks'] == true &&
             _requiredRinks !=
                 ((_type?['default_rinks_required'] as num?)?.toInt() ?? 1))
@@ -189,6 +226,7 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
   Duration get _duration => Duration(
     minutes:
         _durationOverride ??
+        widget.selectionRequest?.durationMinutes ??
         (_type?['default_duration_minutes'] as num?)?.toInt() ??
         150,
   );
@@ -228,16 +266,19 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      _member = await _repo.memberId(widget.clubId);
+      if (!_selectionOnly) _member = await _repo.memberId(widget.clubId);
       _adminBooking = await _repo.canManageFixtures(widget.clubId);
       final results = await Future.wait([
-        _adminBooking
+        _selectionOnly
+            ? Future.value([widget.selectionRequest!.fixtureType])
+            : _adminBooking
             ? _repo.adminFixtureTypes(widget.clubId)
             : _repo.fixtureTypes(widget.clubId),
         _repo.venues(widget.clubId),
       ]);
       if (!mounted) return;
       _types = results[0];
+      if (_selectionOnly) _type = _types.single;
       _venues = results[1];
       _venue = _venues.length == 1 ? _venues.single : null;
       if (widget.initialGreenId != null) {
@@ -271,6 +312,7 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
     final request = ++_request, green = _green;
     setState(() {
       _day = null;
+      _selectionOrientation = null;
       _start = null;
       _label = null;
       _selectedLabels.clear();
@@ -299,6 +341,15 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
     _initialApplied = true;
     final start = widget.initialDate!;
     final label = widget.initialRinkLabel!;
+    if (memberBookingWallTime(
+      start,
+    ).isBefore(memberBookingWallTime(toClubTime(DateTime.now())))) {
+      setState(
+        () => _error =
+            'You can’t book a fixture in the past. Choose a future date and time.',
+      );
+      return;
+    }
     final timingError = fixtureTypeTimingError(
       _type,
       _windows,
@@ -372,10 +423,11 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
 
   Future<void> _pickDate() async {
     final now = toClubTime(DateTime.now());
+    final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: DateTime(now.year, now.month, now.day),
+      initialDate: _date.isBefore(today) ? today : _date,
+      firstDate: today,
       lastDate: DateTime(now.year + 10, 12, 31),
     );
     if (picked != null && mounted) _changeDate(picked);
@@ -383,6 +435,15 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
 
   Future<void> _select(String label, DateTime start) async {
     if (_saving || _checking) return;
+    if (memberBookingWallTime(
+      start,
+    ).isBefore(memberBookingWallTime(toClubTime(DateTime.now())))) {
+      setState(
+        () => _error =
+            'You can’t book a fixture in the past. Choose a future date and time.',
+      );
+      return;
+    }
     final sameTime =
         _start != null &&
         memberBookingWallTime(_start!) == memberBookingWallTime(start);
@@ -461,7 +522,16 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
         _label == null)
       return;
     if (_selectedLabels.length != _requiredRinks) return;
-    if (_continueToDetails) {
+    if (memberBookingWallTime(
+      _start!,
+    ).isBefore(memberBookingWallTime(toClubTime(DateTime.now())))) {
+      setState(
+        () => _error =
+            'You can’t book a fixture in the past. Choose a future date and time.',
+      );
+      return;
+    }
+    if (_selectionOnly || _continueToDetails) {
       setState(() => _checking = true);
       try {
         // Recheck the whole selection before handing it to the existing form.
@@ -490,6 +560,26 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
           );
         }
         if (!mounted) return;
+        if (_selectionOnly) {
+          final orientations = List<String>.from(
+            _green?['allowed_orientations'] as List? ?? [],
+          );
+          final orientation = _green?['orientation_mode'] == 'not_applicable'
+              ? null
+              : _selectionOrientation ??
+                    (orientations.isEmpty ? null : orientations.first);
+          Navigator.pop(
+            context,
+            RinkSelectionResult(
+              green: Map.of(_green!),
+              start: _start!,
+              end: _start!.add(_duration),
+              labels: List.of(_selectedLabels),
+              orientation: orientation,
+            ),
+          );
+          return;
+        }
         final result = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
             builder: (_) => CreateFixturePage(
@@ -571,9 +661,9 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
   Widget build(BuildContext context) {
     // Internal types and bookings begun on a club diary slot are already home.
     if (!_loading &&
-        _adminBooking &&
         _type != null &&
-        _type!['is_internal'] != true &&
+        !_selectionOnly &&
+        _type!['is_internal'] == false &&
         !_homeBookingChosen &&
         widget.initialGreenId == null) {
       return Scaffold(
@@ -691,6 +781,11 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                             ),
                           ),
                         ),
+                        subtitle: isExternalMemberFixtureType(type)
+                            ? const Text(
+                                'External Fixture · Home or Away · Pre-Select',
+                              )
+                            : null,
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _chooseType(type),
                       ),
@@ -741,7 +836,9 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                           _start == null
                               ? 'Select a free rink and start time.'
                               : _requiredRinks == 1
-                              ? 'Selected, not booked: $_label · ${DateFormat.Hm().format(_start!)}–${DateFormat.Hm().format(_start!.add(_duration))}'
+                              ? (_label == null
+                                    ? 'Please select a rink · ${DateFormat.Hm().format(_start!)}'
+                                    : 'Selected, not booked: $_label · ${DateFormat.Hm().format(_start!)}–${DateFormat.Hm().format(_start!.add(_duration))}')
                               : '${_selectedLabels.length} of $_requiredRinks rinks selected · ${DateFormat.Hm().format(_start!)}–${DateFormat.Hm().format(_start!.add(_duration))}',
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
@@ -771,6 +868,8 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                             child: Text(
                               _saving
                                   ? 'Booking…'
+                                  : _selectionOnly
+                                  ? 'Use selected rinks'
                                   : _continueToDetails
                                   ? 'Continue to fixture details'
                                   : 'Book rink',
@@ -801,46 +900,63 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                   controller: _formScroll,
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
                   children: [
-                    DropdownButtonFormField<String>(
-                      key: const Key('member-fixture-type'),
-                      initialValue: _type?['id']?.toString(),
-                      isExpanded: true,
-                      decoration: _decoration('Fixture Type', fill: bg),
-                      style: TextStyle(color: fg, fontSize: 14),
-                      hint: const Text('Choose a Member Fixture Type'),
-                      selectedItemBuilder: (context) => _types
-                          .map(
-                            (t) => Text(
-                              t['name'].toString(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: fg),
-                            ),
-                          )
-                          .toList(),
-                      items: _types
-                          .map(
-                            (t) => DropdownMenuItem(
-                              value: t['id'].toString(),
-                              child: Text(
+                    if (_selectionOnly) ...[
+                      Text(
+                        _type?['name']?.toString() ?? 'Competition match',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        _requiredRinks == 1
+                            ? 'Please select a rink and start time.'
+                            : 'Please select $_requiredRinks rinks and a start time.',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const Text(
+                        'Nothing is booked until you confirm the competition fixture.',
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (!_selectionOnly)
+                      DropdownButtonFormField<String>(
+                        key: const Key('member-fixture-type'),
+                        initialValue: _type?['id']?.toString(),
+                        isExpanded: true,
+                        decoration: _decoration('Fixture Type', fill: bg),
+                        style: TextStyle(color: fg, fontSize: 14),
+                        hint: const Text('Choose a Member Fixture Type'),
+                        selectedItemBuilder: (context) => _types
+                            .map(
+                              (t) => Text(
                                 t['name'].toString(),
-                                style: TextStyle(color: scheme.onSurface),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: fg),
                               ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (id) => setState(() {
-                        _homeBookingChosen = false;
-                        _durationOverride = null;
-                        _rinkCountOverride = null;
-                        _type = _types.firstWhere(
-                          (t) => t['id'].toString() == id,
-                        );
-                        _start = null;
-                        _label = null;
-                        _selectedLabels.clear();
-                      }),
-                    ),
+                            )
+                            .toList(),
+                        items: _types
+                            .map(
+                              (t) => DropdownMenuItem(
+                                value: t['id'].toString(),
+                                child: Text(
+                                  t['name'].toString(),
+                                  style: TextStyle(color: scheme.onSurface),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (id) => setState(() {
+                          _homeBookingChosen = false;
+                          _durationOverride = null;
+                          _rinkCountOverride = null;
+                          _type = _types.firstWhere(
+                            (t) => t['id'].toString() == id,
+                          );
+                          _start = null;
+                          _label = null;
+                          _selectedLabels.clear();
+                        }),
+                      ),
                     if (_types.isEmpty)
                       const Text(
                         'No Member Fixture Types are available for this club.',
@@ -962,6 +1078,31 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                         },
                       ),
                     ],
+                    if (_selectionOnly &&
+                        _green != null &&
+                        _green?['orientation_mode'] != 'not_applicable' &&
+                        (_green?['allowed_orientations'] as List? ?? [])
+                            .isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('selection-orientation-${_green!['id']}'),
+                        initialValue:
+                            _selectionOrientation ??
+                            (_green!['allowed_orientations'] as List).first
+                                .toString(),
+                        decoration: _decoration('Direction of play'),
+                        items: [
+                          for (final value
+                              in _green!['allowed_orientations'] as List)
+                            DropdownMenuItem(
+                              value: value.toString(),
+                              child: Text(
+                                value.toString().replaceAll('_', ' '),
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _selectionOrientation = value),
+                      ),
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1040,7 +1181,16 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                                 );
                                 return;
                               }
-                              await _select(label, start);
+                              if (_selectionOnly) {
+                                setState(() {
+                                  _start = start;
+                                  _label = null;
+                                  _selectedLabels.clear();
+                                  _error = null;
+                                });
+                              } else {
+                                await _select(label, start);
+                              }
                             },
                     ),
                     if (_venue == null && _venues.isEmpty)
@@ -1152,12 +1302,14 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
                             if (v != null)
                               setState(() {
                                 _durationOverride = v;
+                                _selectedLabels.clear();
                                 _start = null;
                                 _label = null;
                               });
                           },
                         ),
-                        if (_requiredRinks > 1 && _start != null) ...[
+                        if ((_requiredRinks > 1 || _selectionOnly) &&
+                            _start != null) ...[
                           const SizedBox(height: 10),
                           Text(
                             'Choose $_requiredRinks rinks for this home fixture. All rinks use the same start and finish time.',

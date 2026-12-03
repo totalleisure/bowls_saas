@@ -1,3 +1,4 @@
+import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 // lib/features/help/admin_help_screen.dart
 
 import 'package:flutter/material.dart';
@@ -26,18 +27,12 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
   final _topic11Key = GlobalKey();
   final _topic12Key = GlobalKey();
   final _topic13Key = GlobalKey();
+  final _topic14Key = GlobalKey();
+  final _topic15Key = GlobalKey();
+  final _topic16Key = GlobalKey();
 
-  String _backgroundImageForWidth(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-
-    if (width >= 1000) {
-      return 'assets/images/blank_bg_desktop_2.png';
-    } else if (width >= 600) {
-      return 'assets/images/blank_bg_tablet_2.png';
-    } else {
-      return 'assets/images/blank_bg_phone_2.png';
-    }
-  }
+  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
+    MediaQuery.sizeOf(context), branding: 2, auth: false);
 
   Future<void> _jumpTo(GlobalKey key) async {
     final ctx = key.currentContext;
@@ -193,8 +188,8 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
           Positioned.fill(
             child: Transform.scale(
               scale: 1.05,
-              child: Image.asset(
-                _backgroundImageForWidth(context),
+              child: Image(
+              image: appBackgroundProvider(context, _backgroundImageForWidth(context)),
                 fit: BoxFit.cover,
                 color: Colors.black.withValues(alpha: 0.20),
                 colorBlendMode: BlendMode.darken,
@@ -284,6 +279,18 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                         "13. Supporting Members: Diary, Filters and Starting Screens",
                         _topic13Key,
                       ),
+                      _topicButton(
+                        "14. Club Competitions and Results",
+                        _topic14Key,
+                      ),
+                      _topicButton(
+                        "15. Electronic and Shared Scorecards",
+                        _topic15Key,
+                      ),
+                      _topicButton(
+                        "16. Reports and App Revisions",
+                        _topic16Key,
+                      ),
                     ],
                   ),
                 ),
@@ -316,6 +323,20 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                   key: _topic2Key,
                   title: "2. Club Setup, Venues and Greens",
                   children: [
+                    _subHeading("Bring your club online"),
+                    _bullet(
+                      "A Secretary or authorised representative can start with Set up your club on the sign-in screen, or the club-setup choice during registration. Find the real club, complete email verification and check any duplicate-club warning before continuing. An existing opponent venue is not proof that the club already has an App account.",
+                    ),
+                    _bullet(
+                      "If the Maps search misses a real club, use Use my club’s website and review the details returned. If verification still cannot be completed, use the contact screen: wayne@totalleisure.com or +44 7710 325696. Email verification alone does not prove authority to represent a club.",
+                    ),
+                    _bullet(
+                      "Work through all ten setup stages. Review the club details, fixture types, greens and members before Create club and finish. You can save a draft and return later, or discard an abandoned draft using its delete/discard action; this does not delete an already created club.",
+                    ),
+                    _bullet(
+                      "The illustrated onboarding and first Friendly Match handbooks can be downloaded after email verification. The Secretary becomes an active administrator. The support administrator is added separately; imported playing members follow the invitation and acceptance process in topic 11.",
+                    ),
+                    _subHeading("Venues and operating layout"),
                     _bullet(
                       "Create the club’s home venue and check its address and contact information. Mark the home venue correctly and maintain opponent venues for away matches.",
                     ),
@@ -331,6 +352,9 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                     _bullet(
                       "Review the club’s communications settings and responsible officers. Verify key details with a sample fixture before creating a large batch.",
                     ),
+                    _bullet(
+                      "Find opponent clubs is an optional active search, not an automatic import. Choose a search location and radius, review up to 20 nearby results and their known-venue matches, then add the opponents you want. Search for another club by name or return through Venues later; Google results are not a complete directory.",
+                    ),
                   ],
                 ),
 
@@ -345,7 +369,7 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Team Selection: team availability and selection lead to publication and acceptance of selected places.",
                     ),
                     _bullet(
-                      "RSVP: collect Yes, Maybe or No availability before selecting players where a playing team is required. Event attendance can also use RSVPs without team selection.",
+                      "RSVP: members offer playing availability using Available and Not available before the captain selects players. Attendance at a no-rinks event has its own Yes, No and Maybe controls where enabled. Availability is not acceptance of a selected place.",
                     ),
                     _bullet(
                       "Pre-Select: choose participants directly using the fixture’s supported controls, without relying on an RSVP pool.",
@@ -365,6 +389,12 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                     _bullet(
                       "Check section and tag settings carefully. They influence what members see when filtering; a misclassified event or fixture can be hidden by an otherwise reasonable filter.",
                     ),
+                    _bullet(
+                      "Onboarding starts with all offered fixture types selected. Friendly matches start as RSVP, four rinks, home triples and a four-hour duration; participation and duration are locked. League matches use Team selection; Team Trials use RSVP; Roll-ups/Open Sessions, Drives, Aggregates and Coaching use Open. Practice, Member Fixtures and Internal Competitions use Pre-Select. Review your club’s saved settings rather than assuming every club has identical defaults.",
+                    ),
+                    _bullet(
+                      "A member must stay within a locked rink limit. An administrator may be offered an override with a warning that the selection exceeds the normal member limit. A participation lock is a separate setting: use another Fixture Type when a different participation mode is required.",
+                    ),
                   ],
                 ),
 
@@ -373,7 +403,16 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                   title: "4. Creating Fixtures, Events and Open Sessions",
                   children: [
                     _bullet(
-                      "Choose the Fixture Type first, then check the date, start/end time, home/away setting, opponent, venue, team and Fixture label.",
+                      "Start from the diary or My Fixture Bookings and Competitions. Choose the Fixture Type and, for an external playing fixture, Home or Away early in the process. Internal types do not need a Home/Away question. For an away match choose the opponent venue; it does not reserve your home rinks.",
+                    ),
+                    _bullet(
+                      "For a home rink booking, Book a rink shows the chosen date, times and actual rink availability. Increase or decrease the rink count with the arrows where permitted, and select that many free rinks for the full duration. Continue to fixture details retains the chosen date, time and rinks. Changing the time or duration requires availability to be checked again.",
+                    ),
+                    _bullet(
+                      "From Monthly Diary, open the day and its Rinks view to inspect other matches. Book away fixture lets you choose an away match even if every home rink is occupied; set its own accurate start and finish times in the details. Past bookings are rejected with a message asking for a future date and time.",
+                    ),
+                    _bullet(
+                      "For a first RSVP Friendly Match, check opponent, venue, date, duration, format and number of rinks, then save. Eligible members can now offer availability. Saving the fixture is not publication of a team and does not send a selected-player Accept/Decline request. Review availability before choosing players and reserves.",
                     ),
                     _bullet(
                       "Fixture label gives an event or open session a useful name. Check how the saved card reads rather than relying only on a generic type name.",
@@ -413,6 +452,9 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Select the required players and reserves. Allocate playing members to the correct rink/team and position; being selected alone does not prove the positions are filled.",
                     ),
                     _bullet(
+                      "Manage team places Not yet positioned players first to make gaps easier to finish. Triples positions are Lead, Second and Skip. Check the selected players and positions before publishing, including when deliberately publishing an incomplete team.",
+                    ),
+                    _bullet(
                       "Check mixed-format arrangements rink by rink. Do not assume every rink has the same number of players.",
                     ),
                     _bullet(
@@ -431,6 +473,9 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                     _subHeading("First publication"),
                     _bullet(
                       "Review selected players, reserves, positions, rinks and contacts before publishing. Publication is the point at which selected members are formally asked to respond.",
+                    ),
+                    _bullet(
+                      "Selected players and reserves respond in the App or through the active Accept/Decline choices in their selection email. An email choice opens a prepared reply: the member must send it, without changing its response code, from the intended account. Clicking alone does not submit the response. Accepting as a reserve does not make that person a playing member; do not treat a forwarded response as somebody else’s acceptance.",
                     ),
                     _bullet(
                       "The app can warn that the team is incomplete and offer Publish anyway. Treat this as a deliberate decision after checking the gaps, not evidence that the fixture is fully staffed.",
@@ -493,6 +538,9 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "A downloaded or emailed sheet reflects the details at the time it was produced. Issue or view the current sheet after confirmed changes as appropriate.",
                     ),
                     _bullet(
+                      "Where an email provides a calendar attachment, members can add it using their calendar application. Check the current App details after timing or venue changes; accepting a calendar attachment or update is separate from accepting a place in the team.",
+                    ),
+                    _bullet(
                       "Monitor pending, accepted and declined responses. An RSVP Yes is availability, not acceptance of a published selection.",
                     ),
                     _bullet(
@@ -512,19 +560,29 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                   title: "9. Rescheduling and Cancellation",
                   children: [
                     _bullet(
-                      "Use the fixture’s rescheduling or cancellation controls and read the confirmation. Check linked fixtures and the resulting date, time, rinks and current status.",
+                      "Use only the change controls actually offered for that booking. Reschedule is available for supported member/internal bookings and competition fixtures; general Cancel fixture and Reschedule fixture actions are not currently offered on ordinary fixtures. Check the current booking and seek administrator help if the required action is absent.",
                     ),
                     _bullet(
-                      "Rescheduling can reopen RSVP availability so the same players can reconfirm the new arrangements, including players already selected. This is intentional and is separate from whether every team position is filled.",
+                      "A changed date can reopen availability for eligible, unselected members. Published selected players must use their selection-response process and the captain’s instructions; changing availability does not remove a selection or change an acceptance.",
                     ),
                     _bullet(
-                      "A member can therefore see a fixture in an accepted section and still have an open RSVP for the changed date. Check the response state before treating this as a duplicate or a lost reply.",
+                      "When two playing availability requests overlap, the member is asked which availability to keep. Switching sets the new request to Available and the overlapping open requests to Not available. It never changes published selections or acceptance records, including after a reschedule.",
                     ),
                     _bullet(
                       "Review player acceptance requirements and communications after the change; do not assume old availability still applies to the new date.",
                     ),
                     _bullet(
                       "Cancelled entries are labelled in Diary List and excluded from its Next match lookup. Remind members to check the latest fixture details rather than an old PDF or email.",
+                    ),
+                    _subHeading("Deletion and accidental deletion"),
+                    _bullet(
+                      "Read the Delete warning: it identifies the date, start/finish times and affected rinks, and explains whether recovery is possible. Ordinary deletion is restricted when players are attached. Force Delete is a separate Superuser action, not a routine way to change a populated fixture.",
+                    ),
+                    _bullet(
+                      "Admin → Deleted bookings allows an administrator to restore an eligible unused fixture or open event within three days. The original time and rinks must still be available. Recovery will not move a newer booking. After 72 hours the recovery option expires; the audit history remains.",
+                    ),
+                    _bullet(
+                      "Bookings with players, responses, selections or scorecards cannot be safely restored. The warning explains why. If deleted by mistake, create a new fixture or event and invite the players again where needed. Competition, cancellation and rescheduling history can also prevent recovery. Do not assume every deleted booking can be reinstated.",
                     ),
                   ],
                 ),
@@ -537,13 +595,13 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Enable member booking only for the intended fixture types. Check sensible rink, format and participant requirements.",
                     ),
                     _bullet(
-                      "Members enter through Options → My fixture bookings where their membership permits it. View-only members do not have the same booking controls.",
+                      "Members enter through Options → My Fixture Bookings and Competitions where their membership permits it. View-only members do not have the same booking controls.",
                     ),
                     _bullet(
                       "The creating member normally becomes the fixture captain. Check actual player, opponent and marker assignments; captaincy is not itself a playing position.",
                     ),
                     _bullet(
-                      "Members agree the time, create the fixture, reserve/assign rinks and add participants using the fixture-type controls. Administrators can assist with corrections where authorised.",
+                      "Members choose an eligible Fixture Type, then use Book a rink to select a future date, time and free rink or rinks. The arrows respect the type’s member limit, and the full duration must be free. Continue to fixture details keeps those selections; check the label, players, opponents and any marker before saving.",
                     ),
                     _bullet(
                       "For subsequent changes, review availability, rink usage and any confirmation or publication requirements. Use the current fixture details as the source of truth.",
@@ -559,10 +617,24 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Maintain accurate names, contact details, membership roles and active status. Check for an existing member before creating a duplicate.",
                     ),
                     _bullet(
-                      "Importing member data and sending invitations are separate operations. Review import results before opening Review member invitations.",
+                      "Importing member data and sending invitations are separate operations. Review the import results and choose the appropriate invitation tool; importing alone does not prove that anybody has been invited.",
+                    ),
+                    _subHeading("Onboarding contacts and inactive members"),
+                    _bullet(
+                      "During onboarding, email matching recognises existing profiles without changing their other club memberships. Imported people are Members of the new club, not automatically Guests merely because they use another club. They remain inactive here until invitation acceptance; existing roles and status of people already in this club are preserved.",
                     ),
                     _bullet(
-                      "Choose and preview the appropriate guide/email content, then Prepare invitation review. Resolve exceptions and select the intended recipients before Send invitations.",
+                      "Newsletter membership is requested automatically for imported contacts. The actual list entry is enrolled when the profile is linked and the club membership is active and eligible. Importing a list sends no invitations and creates no sign-in accounts for completely new contacts.",
+                    ),
+                    _bullet(
+                      "Use Admin → Members → Invite inactive members, or the same action under Onboarding members. Review the individual recipients and invitation/sending status before sending or deliberately resending. A new user’s sign-in account and initial password are created when invited; an existing account keeps its password. Sending alone leaves membership inactive.",
+                    ),
+                    _bullet(
+                      "The initial password has three letters, with the first capitalised, followed by five digits. On sign-in the recipient can change an administrator-provided password or keep it and continue, and can save the chosen login on their device. Password choice does not accept the club invitation. The person must accept under My clubs; the App then opens the joined club without another club-selection step.",
+                    ),
+                    _subHeading("Other membership invitation tools"),
+                    _bullet(
+                      "If using Review member invitations for other membership records, choose and preview the appropriate guide/email content, then Prepare invitation review. Resolve exceptions and select the intended recipients before Send invitations. This is a separate review from the onboarding contacts list above.",
                     ),
                     _bullet(
                       "Leave Resend invitations to previously invited members unchecked unless a deliberate resend is needed. Previously accepted invitations are skipped by default.",
@@ -636,8 +708,71 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                     _bullet(
                       "Ask which view, date range, filters and account the member is using before changing a fixture. Check type/section/tag settings, membership access and publication status if the entry is still missing.",
                     ),
+                  ],
+                ),
+                _buildSection(
+                  key: _topic14Key,
+                  title: "14. Club Competitions and Results",
+                  children: [
+                    _p(
+                      "Use Admin → Competitions for a club competition, its season, entries, draw and results. An Internal Competitions Fixture Type used to reserve a member’s rink is not the same as creating a competition draw.",
+                    ),
                     _bullet(
-                      "In staging, the orange footer identifies the test environment. Confirm which environment is being used before investigating or making administrative changes.",
+                      "Create the competition/season and check entry format, rules, handicaps and round play-by dates. Review entries and any preliminary round before generating or publishing the draw. Draft work is not a published invitation.",
+                    ),
+                    _bullet(
+                      "Use the competition’s publication/preview controls and check recipients and email results. Publication of a competition draw is separate from publishing an ordinary Friendly Match team.",
+                    ),
+                    _bullet(
+                      "Members follow their competition match’s arranging instructions and agree arrangements before booking. The competition booking flow checks the green, rinks and play-by warning. Use its management screen for subsequent timing, rink or marker changes; do not create an unrelated duplicate fixture.",
+                    ),
+                    _bullet(
+                      "Markers can be requested and appointed using the competition controls. Check the current appointment rather than treating an unanswered request as confirmation.",
+                    ),
+                    _bullet(
+                      "Review submitted results or the agreed scorecard before administrator confirmation. Confirm the correct winner and score so the bracket can progress. Corrections, player replacement and walkovers have their own review controls and communications; inspect the proposed effects before confirming.",
+                    ),
+                  ],
+                ),
+                _buildSection(
+                  key: _topic15Key,
+                  title: "15. Electronic and Shared Scorecards",
+                  children: [
+                    _p(
+                      "Options → Electronic Scorecards (offline) opens local cards on that device. A manual card can be used without a fixture link. For a fixture, open its Scorecards controls and check the prepared playing conditions before starting.",
+                    ),
+                    _bullet(
+                      "For a shared rink card, one authorised player or assigned marker scores on one device. Prepare/claim it while connected, then scoring can continue offline on that device. Other reviewers see the last upload, not live offline changes.",
+                    ),
+                    _bullet(
+                      "The scorer finishes and uploads when connected. Both sides review and agree the final shared card before submission for Admin confirmation. A saved local card, signature or PDF alone does not confirm the competition result.",
+                    ),
+                    _bullet(
+                      "A correction can clear earlier agreements/signatures and require a fresh review. Follow the correction workflow; do not overwrite a confirmed result or assume the opponent has seen a change made offline.",
+                    ),
+                    _bullet(
+                      "Local cards and unfinished-card recovery belong to that device. Keep the scoring device and its data until upload and confirmation are complete. The current scorecard list has no delete-old-entries action; do not clear application storage as a cleanup method. Hiding the sign-in Offline scorecards shortcut does not delete cards, and opening scorecards brings the shortcut back.",
+                    ),
+                  ],
+                ),
+                _buildSection(
+                  key: _topic16Key,
+                  title: "16. Reports and App Revisions",
+                  children: [
+                    _p(
+                      "Admin → Club reports and App usage contains Membership, Bookings and App Usage tabs. Select the reporting dates, refresh when needed, and download Excel for the detailed rows. Refresh existing reconciled workbook preserves supported source data, added notes and other sheets; check the result before replacing your copy.",
+                    ),
+                    _bullet(
+                      "App Usage → App versions and builds shows each member’s reported device/platform, version, build and last-reported time. All, Older reported build and Unknown filter that list. A newer phone report does not erase an older PC observation; check the dates before contacting a member.",
+                    ),
+                    _bullet(
+                      "Older reported build compares with the highest reported build for the same club/platform or the configured latest release, whichever is higher. It does not guarantee that an update is already available in every store. These are the latest observations, independent of the activity date range.",
+                    ),
+                    _bullet(
+                      "Unknown means no revision was supplied. Older installed apps cannot report their version retrospectively, and no report does not prove that an app is old. Version reporting starts when a reporting-capable App build is used. App revisions are also included in downloaded and refreshed Excel reports.",
+                    ),
+                    _bullet(
+                      "Recorded visits and screen views are not downloads or time spent. Token refresh is not a new visit. No typed content or passwords are collected. Notifications can currently be opened and marked read; there are no archive, bin or bulk-maintenance controls in that screen.",
                     ),
                   ],
                 ),

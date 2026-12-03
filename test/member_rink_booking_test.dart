@@ -191,6 +191,45 @@ void main() {
   });
   tearDownAll(() => Supabase.instance.dispose());
 
+  for (final privileged in [false, true]) {
+    testWidgets('Past diary booking explains the date, admin=$privileged', (
+      t,
+    ) async {
+      admin = privileged;
+      final now = toClubTime(DateTime.now());
+      final past = DateTime(now.year, now.month, now.day - 2, 10);
+      final repo = FakeBookingRepository();
+      await t.pumpWidget(
+        MaterialApp(
+          home: MemberFixtureCreationPage(
+            clubId: 'club',
+            clubName: 'Club',
+            repository: repo,
+            initialDate: past,
+            initialGreenId: 'green',
+            initialRinkLabel: 'R1',
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('member-type-type')));
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          'You can’t book a fixture in the past. Choose a future date and time.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('not available for this duration'),
+        findsNothing,
+      );
+      expect(repo.writes, 0);
+      expect(t.takeException(), isNull);
+      admin = false;
+    });
+  }
+
   for (final allowAdmin in [false, true]) {
     testWidgets('Member booking option admin visibility: $allowAdmin', (
       t,
@@ -363,7 +402,7 @@ void main() {
     },
   );
   test(
-    'Only member-bookable internal preselect rink types are requested',
+    'Member-bookable preselect rink types include home and external types',
     () async {
       late Uri uri;
       final client = SupabaseClient(
@@ -383,13 +422,14 @@ void main() {
       for (final key in [
         'bookable_by_members',
         'is_active',
-        'is_internal',
         'uses_rinks',
         'team_selection_enabled',
       ]) {
         expect(uri.queryParameters[key], 'eq.true');
       }
+      expect(uri.queryParameters.containsKey('is_internal'), isFalse);
       expect(uri.queryParameters['selection_mode'], 'eq.preselect');
+      expect(uri.queryParameters['order'], startsWith('name.asc'));
       await client.dispose();
     },
   );

@@ -733,6 +733,7 @@ Uint8List refreshReportWorkbook(Uint8List bytes, ClubReport report) {
   for (final name in [
     'Bookings',
     'Screen views',
+    'App revisions',
     'Top Users',
     'Guest Members',
   ]) {
@@ -881,6 +882,7 @@ Uint8List refreshReportWorkbook(Uint8List bytes, ClubReport report) {
       if ({
             'Bookings': 'BookingsByType',
             'Screen views': 'ScreenViews',
+            'App revisions': 'AppRevisions',
             'Top Users': 'TopUsersTable',
             'Guest Members': 'GuestMembersTable',
           }[name] ==

@@ -1,3 +1,4 @@
+import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 import 'package:flutter/material.dart';
 import 'admin_help_screen.dart';
 
@@ -25,6 +26,8 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
   final _topic9Key = GlobalKey();
   final _topic10Key = GlobalKey();
   final _topic11Key = GlobalKey();
+  final _topic12Key = GlobalKey();
+  final _topic13Key = GlobalKey();
   final _adminGuideKey = GlobalKey();
 
   Future<void> _jumpTo(GlobalKey key) async {
@@ -39,17 +42,8 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
     );
   }
 
-  String _backgroundImageForWidth(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-
-    if (width >= 1000) {
-      return 'assets/images/blank_bg_desktop_2.png';
-    } else if (width >= 600) {
-      return 'assets/images/blank_bg_tablet_2.png';
-    } else {
-      return 'assets/images/blank_bg_phone_2.png';
-    }
-  }
+  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
+    MediaQuery.sizeOf(context), branding: 2, auth: false);
 
   Widget _buildSection({
     required GlobalKey key,
@@ -184,8 +178,8 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              _backgroundImageForWidth(context),
+            child: Image(
+              image: appBackgroundProvider(context, _backgroundImageForWidth(context)),
               fit: BoxFit.cover,
               color: Colors.black.withValues(alpha: 0.45),
               colorBlendMode: BlendMode.darken,
@@ -259,9 +253,17 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                         _topic10Key,
                       ),
                       _topicButton("11. Common Questions", _topic11Key),
+                      _topicButton(
+                        "12. Your Club Competition Matches",
+                        _topic12Key,
+                      ),
+                      _topicButton(
+                        "13. Electronic and Shared Scorecards",
+                        _topic13Key,
+                      ),
                       if (widget.showAdminGuide)
                         _topicButton(
-                          "12. Club Admin & Selector Guide",
+                          "14. Club Admin & Selector Guide",
                           _adminGuideKey,
                         ),
                     ],
@@ -280,10 +282,13 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Install or update the app using the link or instructions supplied by your club. Follow your invitation instructions to set up access; an existing account may already have a password.",
                     ),
                     _bullet(
-                      "Sign in with your login email and password, then select your club. If an invitation or recovery email is missing, check Junk or Spam and confirm the address with the club.",
+                      "Sign in with your login email and password. A new user’s invitation supplies initial login details; an existing App user keeps their existing password. In My clubs, accept the invitation to activate that club membership. The App then opens the joined club without asking you to select it again. Other club memberships are unchanged.",
                     ),
                     _bullet(
-                      "Opening a club uses your chosen starting screen: Dashboard, Monthly Diary or Diary List. Dashboard is the default.",
+                      "If an administrator supplied an initial password, Your password lets you change it or keep it and continue. You may save the login when your device offers. Changing or keeping the password is separate from accepting the club invitation. If an expected email is missing, check Junk or Spam and confirm the exact address with the club.",
+                    ),
+                    _bullet(
+                      "Opening a club normally uses your chosen starting screen: Dashboard, Monthly Diary or Diary List. Dashboard is the default for playing members; view-only/Guest access can lead to the diary instead. A member with no current commitments can have an empty Dashboard even when the club diary contains fixtures.",
                     ),
                     _bullet(
                       "Use Options → Starting screen to change this. The choice is saved for your account and that club on this device; choose it separately on another device.",
@@ -292,7 +297,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "An inactive membership or account-access issue may prevent entry. Contact the club rather than creating another account.",
                     ),
                     _bullet(
-                      "Use Need Help on the sign-in screen for guidance before logging in.",
+                      "Use User Guide on the sign-in screen for guidance before logging in. Set up your club is for a Secretary or authorised club representative, not a way to join an existing club as a player.",
                     ),
                   ],
                 ),
@@ -305,7 +310,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Options is the three-dot button at the right of the toolbar. It is available from the Dashboard and Diary views. The coloured icons help distinguish actions; your permissions determine which actions are available.",
                     ),
                     _bullet(
-                      "Dashboard, Monthly Diary and Diary List switch your current view. Switching views does not change your saved starting screen.",
+                      "Dashboard, Monthly Diary and Diary List switch your current view. The current view is omitted from the drop-down. Switching views does not change your saved starting screen. Refresh Screen reloads the current view.",
                     ),
                     _bullet(
                       "Starting screen chooses the view to open next time you enter the club.",
@@ -317,7 +322,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Account and Security lets you change your login email or password.",
                     ),
                     _bullet(
-                      "Volunteer Lists lets eligible members join or leave the club lists available to them. My fixture bookings opens your member-booking view.",
+                      "Volunteer Lists lets eligible members join or leave the club lists available to them. My Fixture Bookings and Competitions opens your personal booking and competition view. Electronic Scorecards (offline) opens cards saved on this device.",
                     ),
                     _bullet(
                       "Notifications opens your in-app messages. User Guide returns to this guide.",
@@ -469,7 +474,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Availability and acceptance are different steps. Saying you can play does not mean you have been selected or accepted a published place.",
                     ),
                     _bullet(
-                      "For an RSVP or availability request, Yes means available, Maybe means uncertain, and No means unavailable. Use the controls offered on that fixture.",
+                      "For a playing RSVP request, choose Available or Not available. Event attendance may instead offer Yes, No and Maybe. Saving an RSVP fixture lets eligible members respond; it is not publication of a team or an invitation to accept a playing position.",
                     ),
                     _bullet(
                       "The captain or selector reviews the pool and prepares the team. A draft selection or rink position is not yet a published invitation.",
@@ -478,7 +483,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Once the team is published, selected players and reserves should check their role and respond to the acceptance request promptly.",
                     ),
                     _bullet(
-                      "Accept if you can fulfil that selection. Decline promptly if you cannot, so a replacement can be arranged.",
+                      "Accept or Decline in the App, or use the active choices in the selection email sent to your account. Check whether you are a player or reserve and which position you have been given. In triples, the positions are Lead, Second and Skip. Accept promptly if you can fulfil that selection; decline promptly if you cannot.",
                     ),
                     _bullet(
                       "If you can no longer play after accepting, use the response or withdrawal controls available in the fixture and contact the captain promptly. Do not assume changing an RSVP alone withdraws a published selection.",
@@ -487,7 +492,16 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "A declined RSVP can remain visible while responses are open. Its presence does not mean your decline was lost.",
                     ),
                     _bullet(
-                      "After rescheduling, availability can be requested again, including from players already selected. Recheck the new date and respond again as requested; a fixture may be both an accepted commitment and open for RSVP.",
+                      "When you mark yourself Available, the App checks other eligible playing availability requests at the same time, including home and away matches. If you are already Available for an overlapping request, These matches overlap lets you keep the existing response or Switch availability. Switching marks the new choice Available and overlapping open requests Not available. Cancelling leaves the existing choice unchanged.",
+                    ),
+                    _bullet(
+                      "This check changes availability only. It never cancels a team selection or changes an accepted place. After a date change, review the current instructions: an unselected member may be asked for availability again, while a selected player must use the selection-response process and contact the captain about any clash.",
+                    ),
+                    _bullet(
+                      "Email actions belong to the intended recipient. If you use several accounts or a forwarded email, use the correct account or respond in the App as yourself. Do not send a selection response from another person’s mailbox.",
+                    ),
+                    _bullet(
+                      "The email Accept/Decline choice opens a prepared reply in your mail app. Send that reply without changing its response code. Clicking the choice without sending the reply does not submit your response; check the App afterwards if the result is uncertain.",
                     ),
                   ],
                 ),
@@ -519,13 +533,13 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                   title: "8. Your Internal Fixture Bookings",
                   children: [
                     _p(
-                      "Where your club enables member booking for a fixture type, use Options → My fixture bookings. Only the types and actions available to your membership can be used.",
+                      "Where your club enables member booking, use Options → My Fixture Bookings and Competitions. You can also start from a free slot in the diary’s Rinks view. Only the types and actions available to your membership can be used.",
                     ),
                     _bullet(
-                      "Agree the match arrangements, then choose the appropriate internal fixture type, date, start/end time and Fixture label where useful.",
+                      "Agree the arrangements, choose an eligible internal Fixture Type, then use Book a rink to choose a future date, start time and the required free rinks. The rink-count arrows follow the type’s member limit. The whole duration must be available; a past date produces a specific past-booking warning.",
                     ),
                     _bullet(
-                      "Check the green, rink requirement and available time. Reserving rink capacity and assigning actual rink numbers are separate steps.",
+                      "Continue to fixture details carries through the chosen date, time and rinks. Check the playing format, finish time and label before saving. If you change the time, duration or number of rinks, review availability again. Do not assume an administrator’s override permissions also apply to your membership.",
                     ),
                     _bullet(
                       "Add the players, opponents and any required marker or officials using the controls offered by that fixture type. Being the creator or captain is not a substitute for checking the playing positions.",
@@ -538,6 +552,9 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                     ),
                     _bullet(
                       "If a change affects a published team, follow its review and confirmation process. Read warnings before changing a playing format because incompatible assignments may be removed.",
+                    ),
+                    _bullet(
+                      "Supported member bookings and competition fixtures offer their own Reschedule controls. General cancellation/rescheduling is not available on every fixture. Read Delete warnings carefully. An administrator may recover an eligible unused booking for three days if the original rinks are still free; bookings with players or responses cannot be safely restored and must be re-booked if deleted by mistake.",
                     ),
                   ],
                 ),
@@ -553,7 +570,13 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Use fixture or team sheets where available. Recheck the current app details after a change; an older downloaded PDF or email can be out of date.",
                     ),
                     _bullet(
+                      "If an email includes a calendar attachment, add it using your calendar app if wanted. Adding or updating a calendar entry is not acceptance of your team place. Check current dates and venue in the App before travelling.",
+                    ),
+                    _bullet(
                       "Use Options → Notifications, or the Dashboard notification bell, for in-app messages. Open a relevant message to review the fixture.",
+                    ),
+                    _bullet(
+                      "Opening a notification can mark it read; that is not acceptance of a match place. You still need to use the fixture’s response controls. The current Notifications screen has no archive, bin or bulk-cleanup controls.",
                     ),
                     _bullet(
                       "Selection, reserves, confirmed changes, cancellations and rescheduling can generate messages. Email depends on the club’s settings, your address and delivery status.",
@@ -610,7 +633,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Why am I seeing RSVP for a fixture I already accepted?",
                     ),
                     _p(
-                      "A rescheduled fixture can reopen availability so the same players can confirm the new arrangements. Read the new date and the current response status.",
+                      "Check the current date and your selected-player status. Availability may reopen for eligible unselected members after a change. A published selected player should follow the selection-response request and the captain’s instructions; changing an RSVP does not change an accepted place.",
                     ),
                     _subHeading(
                       "Why does Next match say my fixture is hidden?",
@@ -625,10 +648,52 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                   ],
                 ),
 
+                _buildSection(
+                  key: _topic12Key,
+                  title: "12. Your Club Competition Matches",
+                  children: [
+                    _p(
+                      "Use Competitions or My Fixture Bookings and Competitions to find your entries and matches. These competition draws are separate from an ordinary Friendly Match RSVP.",
+                    ),
+                    _bullet(
+                      "Read the round’s play-by date, format, handicap and playing conditions. Follow the named challenger/arranger instructions and agree a time with your opponent before making a rink booking. Only the appropriate participants or administrators receive arranging controls.",
+                    ),
+                    _bullet(
+                      "Arrange through the competition match so the booking remains linked to the draw. Check the selected green/rinks and any warning about the round deadline. After saving, check the fixture and the booking communications rather than creating a second ordinary booking.",
+                    ),
+                    _bullet(
+                      "Where a marker is required, review the marker request and appointment status. A request is not an appointment. Check the fixture for the confirmed marker.",
+                    ),
+                    _bullet(
+                      "Use the competition result or scorecard controls offered to you after play. Check the score and winner carefully. Submission is not final administrator confirmation or automatic proof that the next round is ready. Contact the competition administrator about corrections, player replacements or a walkover.",
+                    ),
+                  ],
+                ),
+                _buildSection(
+                  key: _topic13Key,
+                  title: "13. Electronic and Shared Scorecards",
+                  children: [
+                    _p(
+                      "Options → Electronic Scorecards (offline) opens this device’s saved cards. New manual scorecard is for a standalone card. For a linked fixture, use its Scorecards controls and check the names, format, handicaps and conditions before starting.",
+                    ),
+                    _bullet(
+                      "A shared rink card has one scoring device, used by an authorised player or the appointed marker. Prepare or claim the card while connected. That device can then score offline, with local saves; another device does not automatically have those offline changes.",
+                    ),
+                    _bullet(
+                      "Finish and upload the shared card when connected. Both sides review the uploaded final scores and agree before submission for administrator confirmation. Reviewers see the latest upload, not changes that are still only on the scoring device.",
+                    ),
+                    _bullet(
+                      "Reopening to correct scores can clear agreements/signatures and require both sides to review again. A local save, PDF or signature alone is not a confirmed competition result. Keep the scoring device’s data until the result is uploaded and confirmed.",
+                    ),
+                    _bullet(
+                      "An unfinished-card recovery prompt can help you resume on the same device. Hiding the sign-in Offline scorecards shortcut hides only that shortcut; opening Scorecards brings it back. It does not delete saved cards. The current card list has no delete-old-entries control, so do not clear App storage to tidy the list.",
+                    ),
+                  ],
+                ),
                 if (widget.showAdminGuide)
                   _buildSection(
                     key: _adminGuideKey,
-                    title: "12. Club Admin & Selector Guide",
+                    title: "14. Club Admin & Selector Guide",
                     children: [
                       _p(
                         'The administrator guide covers setup, fixture types, team publication and confirmation, rescheduling, invitations and member support. Available actions still depend on your permissions.',

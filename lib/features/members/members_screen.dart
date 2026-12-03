@@ -1,3 +1,4 @@
+import 'package:bowls_saas/core/widgets/club_page_background.dart';
 import '../reports/club_reports_screen.dart';
 import '../reports/club_usage.dart';
 import 'package:flutter/material.dart';
@@ -101,6 +102,7 @@ class _MembersScreenState extends State<MembersScreen>
           _roleFilter == 'all' ||
           (_roleFilter == 'inactive' && !active) ||
           (_roleFilter == 'coach' && isCoach) ||
+          (_roleFilter == 'steward' && row['is_steward'] == true) ||
           role == _roleFilter;
 
       return matchesSearch && matchesFilter;
@@ -422,6 +424,7 @@ class _MembersScreenState extends State<MembersScreen>
     required bool active,
     required bool isOwnRecord,
     required bool isCoach,
+    required bool isSteward,
     String? coachingAward,
   }) async {
     _savedScrollOffset = _scrollController.hasClients
@@ -440,6 +443,7 @@ class _MembersScreenState extends State<MembersScreen>
           isOwnRecord: isOwnRecord,
           canManageMembers: _canManageMembers,
           initialIsCoach: isCoach,
+          initialIsSteward: isSteward,
           initialCoachingAward: coachingAward,
         ),
       ),
@@ -494,7 +498,7 @@ class _MembersScreenState extends State<MembersScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ClubPageBackground(child: Scaffold(
       appBar: AppBar(
         title: Text('Members'),
         actions: [
@@ -612,6 +616,7 @@ class _MembersScreenState extends State<MembersScreen>
                       _filterChip('selector', 'Selectors'),
                       _filterChip('admin', 'Admins'),
                       _filterChip('coach', 'Coaches'),
+                      _filterChip('steward', 'Stewards'),
                       _filterChip('inactive', 'Inactive'),
                     ],
                   ),
@@ -819,6 +824,7 @@ class _MembersScreenState extends State<MembersScreen>
                                         role: role,
                                         active: active,
                                         isCoach: row['is_coach'] == true,
+                                        isSteward: row['is_steward'] == true,
                                         coachingAward: row['coaching_award']
                                             ?.toString(),
                                         isOwnRecord: isOwnRecord,
@@ -831,6 +837,6 @@ class _MembersScreenState extends State<MembersScreen>
                 ),
               ],
             ),
-    );
+    ));
   }
 }

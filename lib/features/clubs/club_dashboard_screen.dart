@@ -1,3 +1,4 @@
+import 'package:bowls_saas/core/widgets/club_page_background.dart';
 import '../fixtures/fixture_availability_service.dart';
 import '../competitions/competition_repository.dart';
 import '../competitions/personal_competition_matches.dart';
@@ -1654,7 +1655,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
     //    debugPrint('Dashboard build filter: $_filter');
     //    debugPrint('Dashboard build filter isDefault: ${_filter.isDefault}');
 
-    return Scaffold(
+    return ClubPageBackground(child: Scaffold(
       floatingActionButton: GestureDetector(
         onLongPress: _filter.isDefault ? null : _clearFilter,
         child: FloatingActionButton.extended(
@@ -2116,7 +2117,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
                 ],
               ],
             ),
-    );
+    ));
   }
 }
 

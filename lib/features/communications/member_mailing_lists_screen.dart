@@ -1,3 +1,4 @@
+import 'package:bowls_saas/core/widgets/club_page_background.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -125,7 +126,7 @@ class _MemberMailingListsScreenState extends State<MemberMailingListsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ClubPageBackground(child: Scaffold(
       appBar: AppBar(
         title: const Text('Volunteer Lists'),
         actions: [
@@ -222,6 +223,6 @@ class _MemberMailingListsScreenState extends State<MemberMailingListsScreen> {
                 ],
               ),
             ),
-    );
+    ));
   }
 }

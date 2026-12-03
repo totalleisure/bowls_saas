@@ -1,3 +1,4 @@
+import 'package:bowls_saas/core/widgets/club_page_background.dart';
 import '../competitions/personal_competition_matches.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -296,7 +297,7 @@ class _FixturesScreenState extends State<FixturesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ClubPageBackground(child: Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: true, // 👈 helps, but not enough alone
         leading: Navigator.of(context).canPop()
@@ -334,7 +335,7 @@ class _FixturesScreenState extends State<FixturesScreen> {
           : _error != null
           ? Center(child: Text('Error: $_error'))
           : _buildGroupedFixtureList(),
-    );
+    ));
   }
 
   Widget _buildGroupedFixtureList() {

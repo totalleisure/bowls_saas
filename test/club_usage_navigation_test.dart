@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class TrackedScreen extends StatefulWidget {
@@ -47,6 +48,13 @@ void main() {
   final calls = <Map<String, dynamic>>[];
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
+    PackageInfo.setMockInitialValues(
+      appName: 'Test App',
+      packageName: 'test.app',
+      version: '1.6.10',
+      buildNumber: '36',
+      buildSignature: 'test',
+    );
     final token =
         '${base64Url.encode(utf8.encode('{"alg":"HS256"}'))}.${base64Url.encode(utf8.encode('{"sub":"user","exp":2000000000}'))}.signature';
     await Supabase.initialize(
@@ -72,7 +80,7 @@ void main() {
             200,
             headers: {'content-type': 'application/json'},
           );
-        if (request.url.path.endsWith('/record_club_usage')) {
+        if (request.url.path.endsWith('/record_club_usage_revision')) {
           calls.add(Map<String, dynamic>.from(jsonDecode(request.body)));
           return http.Response('', 204, request: request);
         }
@@ -97,6 +105,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls.where((c) => c['p_kind'] == 'app_visit').length, 1);
       expect(calls.where((c) => c['p_kind'] == 'screen_view').length, 1);
+      expect(calls.first['p_app_version'], '1.6.10');
+      expect(calls.first['p_app_build'], '36');
+      expect(calls.first['p_installation_id'], isNotEmpty);
+      expect(calls.map((c) => c['p_installation_id']).toSet().length, 1);
       await tester.tap(find.text('Redraw 0'));
       await tester.pumpAndSettle();
       expect(calls.where((c) => c['p_kind'] == 'screen_view').length, 1);
@@ -126,4 +138,3 @@ void main() {
     },
   );
 }
-

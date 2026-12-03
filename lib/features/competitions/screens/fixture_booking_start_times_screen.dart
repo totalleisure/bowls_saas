@@ -68,6 +68,9 @@ class _FixtureBookingStartTimesScreenState
   }
 
   Future<void> _edit([int? index]) async {
+    final days = index == null
+        ? <int>[6, 7]
+        : bookingWindowDays(_windows[index]);
     int from = index == null ? 840 : (_windows[index]['from'] as num).toInt();
     int until = index == null
         ? 1200
@@ -91,7 +94,33 @@ class _FixtureBookingStartTimesScreenState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'On Saturdays and Sundays, members must use the listed start times within this window. The end boundary belongs to the next window.',
+                    'On the selected days, members must use the listed start times within this window. The end boundary belongs to the next window.',
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Days',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Wrap(
+                    children: [
+                      for (var day = 1; day <= 7; day++)
+                        SizedBox(
+                          width: 96,
+                          child: CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(bookingDayNames[day - 1]),
+                            value: days.contains(day),
+                            onChanged: (checked) => update(() {
+                              checked == true
+                                  ? days.add(day)
+                                  : days.remove(day);
+                              error = null;
+                            }),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   Wrap(
@@ -154,6 +183,10 @@ class _FixtureBookingStartTimesScreenState
             ),
             FilledButton(
               onPressed: () {
+                if (days.isEmpty) {
+                  update(() => error = 'Select at least one day.');
+                  return;
+                }
                 if (from >= until ||
                     starts.isEmpty ||
                     starts.any((s) => s < from || s >= until)) {
@@ -165,10 +198,14 @@ class _FixtureBookingStartTimesScreenState
                 }
                 for (var i = 0; i < _windows.length; i++) {
                   if (i != index &&
-                      from < (_windows[i]['until'] as int) &&
-                      until > (_windows[i]['from'] as int)) {
+                      bookingWindowsOverlap({
+                        'from': from,
+                        'until': until,
+                        'days': days,
+                      }, _windows[i])) {
                     update(
-                      () => error = 'This overlaps another booking window.',
+                      () => error =
+                          'This overlaps another booking window on a selected day.',
                     );
                     return;
                   }
@@ -177,6 +214,7 @@ class _FixtureBookingStartTimesScreenState
                   'from': from,
                   'until': until,
                   'starts': starts..sort(),
+                  'days': days..sort(),
                 });
               },
               child: const Text('Use window'),
@@ -258,7 +296,7 @@ class _FixtureBookingStartTimesScreenState
                       ),
                       SizedBox(height: 12),
                       Text(
-                        'Weekend booking timetable',
+                        'Fixture booking timetable',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -267,7 +305,7 @@ class _FixtureBookingStartTimesScreenState
                       ),
                       SizedBox(height: 8),
                       Text(
-                        'Saturday and Sunday only. On weekdays, and outside these windows, members can choose any start within Club opening hours. Admins and superusers may override this timetable.',
+                        'Choose the days and permitted starts for each window. Outside these windows, members can choose any start within Club opening hours. Club administrators may override this timetable.',
                         style: TextStyle(color: Colors.white),
                       ),
                     ],
@@ -349,6 +387,13 @@ class _FixtureBookingStartTimesScreenState
                   ),
                 ],
               ],
+            ),
+            Text(
+              bookingWindowDayLabel(w),
+              style: TextStyle(
+                color: color.shade900,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const Divider(),
             const Text('Members may start at'),

@@ -16,6 +16,20 @@ String bookingErrorMessage(Object error) {
 String ruleTime(int m) =>
     '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
 
+const bookingDayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// Windows saved before day selection was introduced applied at weekends only.
+List<int> bookingWindowDays(Map<String, dynamic> window) =>
+    List<int>.from(window['days'] as List? ?? const [6, 7])..sort();
+
+String bookingWindowDayLabel(Map<String, dynamic> window) =>
+    bookingWindowDays(window).map((d) => bookingDayNames[d - 1]).join(', ');
+
+bool bookingWindowsOverlap(Map<String, dynamic> a, Map<String, dynamic> b) =>
+    (a['from'] as num) < (b['until'] as num) &&
+    (a['until'] as num) > (b['from'] as num) &&
+    bookingWindowDays(a).any(bookingWindowDays(b).contains);
+
 String? fixtureTypeTimingError(
   Map<String, dynamic>? type,
   List<Map<String, dynamic>> windows,
@@ -34,13 +48,14 @@ String? fixtureTypeTimingError(
       type['bookable_by_members'] != true ||
       type['booking_start_times_enabled'] != true)
     return null;
-  if (start.weekday < DateTime.saturday) return null;
   final minute = start.hour * 60 + start.minute + start.second / 60;
   for (final w in windows) {
-    if (minute >= (w['from'] as num) && minute < (w['until'] as num)) {
+    if (bookingWindowDays(w).contains(start.weekday) &&
+        minute >= (w['from'] as num) &&
+        minute < (w['until'] as num)) {
       final starts = List<int>.from(w['starts'] as List);
       if (!starts.contains(minute))
-        return 'On Saturdays and Sundays, between ${ruleTime(w['from'] as int)} and ${ruleTime(w['until'] as int)}, start at ${starts.map(ruleTime).join(' or ')}.';
+        return 'On ${bookingWindowDayLabel(w)}, between ${ruleTime(w['from'] as int)} and ${ruleTime(w['until'] as int)}, start at ${starts.map(ruleTime).join(' or ')}.';
     }
   }
   return null;
@@ -66,13 +81,16 @@ class FixtureBookingRulesHint extends StatelessWidget {
     required this.type,
     required this.windows,
     required this.privileged,
+    this.home = true,
   });
   final Map<String, dynamic>? type;
   final List<Map<String, dynamic>> windows;
   final bool privileged;
+  final bool home;
   @override
   Widget build(BuildContext context) {
     final timed =
+        home &&
         type?['booking_start_times_enabled'] == true &&
         type?['bookable_by_members'] == true;
     final maximum = type?['lock_duration'] == true
@@ -116,7 +134,7 @@ class FixtureBookingRulesHint extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          '${ruleTime(w['from'] as int)}–${ruleTime(w['until'] as int)}:',
+                          '${bookingWindowDayLabel(w)} ${ruleTime(w['from'] as int)}–${ruleTime(w['until'] as int)}:',
                         ),
                         for (final s in w['starts'] as List)
                           Chip(
@@ -137,7 +155,7 @@ class FixtureBookingRulesHint extends StatelessWidget {
                     ),
                   ),
                 const Text(
-                  'Saturday and Sunday only. On weekdays, or outside these windows, choose any start within Club opening hours.',
+                  'These rules apply on the listed days only. Outside these windows, choose any start within Club opening hours.',
                 ),
               ],
               if (privileged)

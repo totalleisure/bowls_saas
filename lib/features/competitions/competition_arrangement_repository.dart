@@ -1,10 +1,40 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/date_format.dart';
 import 'competition_repository.dart';
+import '../fixtures/member_booking_repository.dart';
+import '../fixtures/fixture_type_booking_policy.dart';
 
 class CompetitionArrangementRepository {
   final SupabaseClient client;
   CompetitionArrangementRepository(this.client);
+
+  MemberBookingRepository get rinkBookingRepository =>
+      MemberBookingRepository(client);
+
+  Future<CompetitionRow> bookingType(
+    String clubId,
+    CompetitionRow competition,
+  ) async {
+    final id =
+        competition['fixture_type_id'] ??
+        (competition['fixture_type'] as Map?)?['id'];
+    if (id == null)
+      throw StateError(
+        'This competition needs a Fixture Type. Contact a Club Admin.',
+      );
+    final type = await client
+        .from('competition_types')
+        .select(
+          '*,colour_scheme:fixture_colour_schemes(background_hex,foreground_hex)',
+        )
+        .eq('id', id)
+        .eq('club_id', clubId)
+        .single();
+    return {
+      ...type,
+      'booking_windows': await loadBookingWindows(client, clubId),
+    };
+  }
 
   Future<List<CompetitionRow>> players(
     CompetitionRow match,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'feature_revision_screen.dart';
+import 'background_editor_screen.dart';
+import '../../services/backgrounds/app_background_service.dart';
 import 'queue_admin_screen.dart';
 import '../communications/communications_control_centre.dart';
 import 'audit_journal_screen.dart';
@@ -50,6 +52,12 @@ class _SuperuserScreenState extends State<SuperuserScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (AppBackgroundService.instance.enabled)
+              entry(
+                'App backgrounds',
+                Icons.wallpaper,
+                () => const BackgroundEditorScreen(),
+              ),
             entry(
               'Messages from Total Leisure',
               Icons.outgoing_mail,

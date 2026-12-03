@@ -1,3 +1,5 @@
+import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
+import 'member_fixture_workflow.dart';
 import 'fixture_type_booking_policy.dart';
 import 'widgets/fixture_time_picker.dart';
 import 'package:flutter/material.dart';
@@ -180,7 +182,10 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
   List<Map<String, dynamic>> _bookingWindows = [];
   bool get _bookingRulesPrivileged => _isSuperuser || _isClubAdmin;
   bool _typeLocked(String key) =>
-      !_bookingRulesPrivileged && _selectedFixtureType?[key] == true;
+      _selectedFixtureType?[key] == true &&
+      (!_bookingRulesPrivileged ||
+          (key == 'lock_participation' &&
+              isExternalMemberFixtureType(_selectedFixtureType)));
 
   bool _loadingRinkAvailability = false;
   String? _rinkAvailabilityError;
@@ -1537,8 +1542,10 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
 
     final selectionModeLower = selectionMode.toLowerCase();
 
-    final usesSimpleBookingWorkflow =
-        isInternal && selectionModeLower == 'preselect';
+    final usesSimpleBookingWorkflow = usesMemberFixtureWorkflow(
+      row,
+      selectionModeLower,
+    );
 
     setState(() {
       _fixtureTypeId = fixtureTypeId;
@@ -1551,7 +1558,8 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
         ).end;
       }
       _workflowLockedByFixtureType =
-          !_bookingRulesPrivileged && row['lock_participation'] == true;
+          row['lock_participation'] == true &&
+          (!_bookingRulesPrivileged || isExternalMemberFixtureType(row));
       _hasUnsavedChanges = true;
 
       if (!usesRinks) {
@@ -1681,16 +1689,17 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
         }
       }
       if (usesSimpleBookingWorkflow) {
-        _fixtureLocation = FixtureLocationType.home;
-        _isHome = true;
+        if (isInternal) {
+          _fixtureLocation = FixtureLocationType.home;
+          _isHome = true;
+          _opponentVenueId = null;
+        }
 
         _workflowType = FixtureWorkflowType.rsvp; // hidden anyway
         _isTeamFixture = false;
         _isPreselectFixture = true;
 
         _teamId = null;
-        _opponentVenueId = null;
-
         _teamNameCtrl.text = name;
       }
     });
@@ -2234,17 +2243,8 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
     return vals;
   }
 
-  String _backgroundImageForWidth(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-
-    if (width >= 1000) {
-      return 'assets/images/blank_bg_desktop_2.png';
-    }
-    if (width >= 600) {
-      return 'assets/images/blank_bg_tablet_2.png';
-    }
-    return 'assets/images/blank_bg_phone_2.png';
-  }
+  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
+    MediaQuery.sizeOf(context), branding: 2, auth: false);
 
   bool get _canEditAdminFixtureDetails =>
       _isSuperuser || _isClubAdmin || _isSelector || _isFixtureCreator;
@@ -2271,9 +2271,10 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
 
   /// WORKFLOW:
   /// Controls which create-screen process/UI is used.
-  bool get _simpleBookingMode =>
-      _selectedFixtureIsInternal &&
-      _selectedFixtureSelectionMode == 'preselect';
+  bool get _simpleBookingMode => usesMemberFixtureWorkflow(
+    _selectedFixtureType,
+    _selectedFixtureSelectionMode,
+  );
 
   bool get _shouldShowRinksSection {
     return _selectedFixtureUsesRinks &&
@@ -4367,7 +4368,7 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
               const Divider(height: 28),
             ],
 
-            _buildGreenAndRinkAvailabilityBlock(),
+            if (_isHome) _buildGreenAndRinkAvailabilityBlock(),
           ],
         ),
       ),
@@ -4964,8 +4965,8 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
             Positioned.fill(
               child: Opacity(
                 opacity: 0.16,
-                child: Image.asset(
-                  _backgroundImageForWidth(context),
+                child: Image(
+              image: appBackgroundProvider(context, _backgroundImageForWidth(context)),
                   fit: BoxFit.cover,
                 ),
               ),
@@ -5006,7 +5007,8 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
                           const SizedBox(height: 12),
                         ],
 
-                        if (!_simpleBookingMode && !_isEventStyleFixture) ...[
+                        if (!_selectedFixtureIsInternal &&
+                            !_isEventStyleFixture) ...[
                           const Text(
                             'Location',
                             style: TextStyle(fontWeight: FontWeight.bold),
@@ -5128,6 +5130,7 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
                           type: _selectedFixtureType,
                           windows: _bookingWindows,
                           privileged: _bookingRulesPrivileged,
+                          home: _isHome,
                         ),
                         LayoutBuilder(
                           builder: (context, constraints) {
@@ -5373,8 +5376,7 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
                           const SizedBox(height: 12),
                         ],
 
-                        if (!_simpleBookingMode &&
-                            !_isEventStyleFixture &&
+                        if (!_isEventStyleFixture &&
                             _fixtureTypeById(_fixtureTypeId)?['is_internal'] !=
                                 true) ...[
                           InkWell(
@@ -5752,7 +5754,7 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
                           _buildMemberBookingInlineSection(),
                         ] else if (!_isEventStyleFixture &&
                             _shouldShowRinksSection) ...[
-                          _buildGreenAndRinkAvailabilityBlock(),
+                          if (_isHome) _buildGreenAndRinkAvailabilityBlock(),
                         ],
                       ],
                     ),

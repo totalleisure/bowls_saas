@@ -69,17 +69,69 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
       email = TextEditingController(),
       phone = TextEditingController(),
       websiteAddress = TextEditingController(),
+      manualName = TextEditingController(),
+      manualAddress = TextEditingController(),
+      manualAddress2 = TextEditingController(),
+      manualTown = TextEditingController(),
+      manualPostcode = TextEditingController(),
       code = TextEditingController();
   bool busy = false, authority = false, sent = false, contact = false;
-  bool usingWebsite = false;
-  String? error, requestId, duplicate;
+  bool usingWebsite = false, usingManual = false;
+  String? error, requestId, duplicate, _manualMatchMessage;
+  final _manualKeys = {for (final id in ['name','addressLine1','addressLine2','townCity','postcode']) id: GlobalKey()};
+  final _manualFocus = {for (final id in ['name','addressLine1','addressLine2','townCity','postcode']) id: FocusNode()};
+  Map<String,String> _manualErrors = {};
+  Map<String,TextEditingController> get _manualInputs => {
+    'name':manualName,'addressLine1':manualAddress,'addressLine2':manualAddress2,
+    'townCity':manualTown,'postcode':manualPostcode,
+  };
+  Future<bool> _validateManual({bool checkAddress = true}) async {
+    const rules = {'name':(3,160,'club name'),'addressLine1':(3,200,'playing address'),
+      'addressLine2':(0,200,'second address line'),'townCity':(2,100,'town or city'),'postcode':(3,16,'postcode')};
+    final problems = <String,String>{};
+    for (final entry in rules.entries) {
+      if (!checkAddress && entry.key != 'name') continue;
+      final text = _manualInputs[entry.key]!.text.trim(); final (min,max,label) = entry.value;
+      if (min>0 && text.isEmpty) { problems[entry.key]='Please enter the $label.'; }
+      else if (text.length<min || text.length>max || RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) {
+        problems[entry.key]='Please check the $label (between $min and $max characters).';
+      }
+    }
+    setState(() { _manualErrors=problems; error=null; contact=false; });
+    if (problems.isEmpty) return true;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return false;
+    final id=problems.keys.first; final fieldContext=_manualKeys[id]!.currentContext;
+    if (fieldContext!=null) await Scrollable.ensureVisible(fieldContext,duration: const Duration(milliseconds:200),alignment: .4);
+    _manualFocus[id]!.requestFocus();
+    return false;
+  }
   List<Map<String, dynamic>> places = [];
   Map<String, dynamic>? selected;
+  bool get _sameRegisteredClub {
+    String key(String value) => value.toLowerCase().replaceAll(RegExp(r'\b(the|bowls|bowling|club|ltd|limited)\b'),'').replaceAll(RegExp('[^a-z0-9]'),'');
+    final names = selected?['duplicates'];
+    return names is List && names.any((n) => key('$n') == key('${selected?['name'] ?? ''}'));
+  }
   @override
   void dispose() {
-    for (final c in [query, first, last, email, phone, websiteAddress, code]) {
+    for (final c in [
+      query,
+      first,
+      last,
+      email,
+      phone,
+      websiteAddress,
+      manualName,
+      manualAddress,
+      manualAddress2,
+      manualTown,
+      manualPostcode,
+      code,
+    ]) {
       c.dispose();
     }
+    for (final node in _manualFocus.values) { node.dispose(); }
     super.dispose();
   }
 
@@ -95,7 +147,7 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
     } on FunctionException catch (e) {
       final details = e.details;
       if (details is Map && details['error'] is String)
-        return {'error': details['error']};
+        return Map<String,dynamic>.from(details);
       rethrow;
     }
   }
@@ -120,11 +172,21 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
 
   Future<void> search() => findClub('search');
   Future<void> checkWebsite() => findClub('website');
-  Future<void> findClub(String action) => run(() async {
+  Future<void> findClub(String action) async {
+    if (action == 'manual' && !await _validateManual()) return;
+    await run(() async {
     final r = await call({
       'action': action,
       'query': query.text.trim(),
       if (action == 'website') 'website_url': websiteAddress.text.trim(),
+      if (action == 'manual')
+        'place': {
+          'name': manualName.text.trim(),
+          'addressLine1': manualAddress.text.trim(),
+          'addressLine2': manualAddress2.text.trim(),
+          'townCity': manualTown.text.trim(),
+          'postcode': manualPostcode.text.trim(),
+        },
     });
     if (!mounted) return;
     setState(() {
@@ -135,11 +197,41 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
             .toList();
         requestId = r['request_id'] as String?;
         selected = null;
+        _manualMatchMessage = action == 'manual'
+            ? r['match_source'] == 'google'
+                ? 'We found a club with the same name. Compare the addresses below and choose either your entered details or a found club. Nothing has been selected or changed.'
+                : 'Choose your entered club details below after checking the address.'
+            : null;
         sent = false;
-        duplicate = null;
+        duplicate =
+            selected?['duplicates'] is List &&
+                (selected!['duplicates'] as List).isNotEmpty
+            ? (selected!['duplicates'] as List).join(', ')
+            : null;
       }
-      contact = error != null || places.isEmpty;
+      contact = duplicate != null || (action != 'manual' && (error != null || places.isEmpty));
+      if (action == 'manual' && r['field'] is String && error != null) { _manualErrors = {r['field'] as String: error!}; error = null; }
     });
+    });
+    if (action == 'manual' && _manualErrors.isNotEmpty) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      final id = _manualErrors.keys.first;
+      final fieldContext = _manualKeys[id]?.currentContext;
+      if (fieldContext != null) await Scrollable.ensureVisible(fieldContext,duration: const Duration(milliseconds:200),alignment:.4);
+      _manualFocus[id]?.requestFocus();
+    }
+  }
+
+  void manualChanged(String _) => setState(() {
+    _manualErrors = {};
+    _manualMatchMessage = null;
+    selected = null;
+    places = [];
+    requestId = null;
+    duplicate = null;
+    contact = false;
+    error = null;
   });
 
   Future<void> send() => run(() async {
@@ -160,6 +252,7 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
           ? (r['duplicates'] as List).join(', ')
           : null;
       contact = r['contact'] == true || duplicate != null;
+      if (r['duplicates'] is List && selected != null) selected!['duplicates'] = r['duplicates'];
       sent = r['sent'] == true;
       if (sent) {
         code.clear();
@@ -201,22 +294,16 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
       );
   });
 
-  Widget field(
-    String label,
-    TextEditingController c, {
-    TextInputType? keyboard,
-  }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: TextField(
-      controller: c,
-      enabled: !busy && !sent,
-      keyboardType: keyboard,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
-    ),
-  );
+  Widget field(String label, TextEditingController c, {TextInputType? keyboard, ValueChanged<String>? onChanged}) {
+    String? manualId;
+    for (final entry in _manualInputs.entries) { if (identical(entry.value,c)) manualId=entry.key; }
+    return Padding(padding: const EdgeInsets.symmetric(vertical:8),child:TextField(
+      key: manualId == null ? null : _manualKeys[manualId],
+      focusNode: manualId == null ? null : _manualFocus[manualId],
+      controller:c, enabled:!busy && !sent, keyboardType:keyboard,onChanged:onChanged,
+      decoration:InputDecoration(labelText:label,border:const OutlineInputBorder(),errorText:_manualErrors[manualId]),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) => ClubOnlineScaffold(
@@ -248,33 +335,84 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
                   ),
                 ),
                 if (!sent) ...[
-                  field('Club name and town or postcode', query),
-                  FilledButton.icon(
-                    onPressed: busy ? null : search,
-                    icon: const Icon(Icons.search),
-                    label: const Text('Find my club'),
-                  ),
-                  TextButton.icon(
+                  if (!usingManual) ...[
+                    field('Club name and town or postcode', query),
+                    FilledButton.icon(
+                      onPressed: busy ? null : search,
+                      icon: const Icon(Icons.search),
+                      label: const Text('Find my club'),
+                    ),
+                    TextButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => usingWebsite = !usingWebsite),
+                      icon: const Icon(Icons.language),
+                      label: const Text('Use my club’s website'),
+                    ),
+                    if (usingWebsite || contact) ...[
+                      const Text(
+                        'If Maps cannot find your club, enter its own website. We will check the club name and published contact address, then show you what we found.',
+                      ),
+                      field(
+                        'Club website address',
+                        websiteAddress,
+                        keyboard: TextInputType.url,
+                      ),
+                      OutlinedButton(
+                        onPressed: busy ? null : checkWebsite,
+                        child: const Text('Check club website'),
+                      ),
+                    ],
+                  ],
+                  OutlinedButton.icon(
                     onPressed: busy
                         ? null
-                        : () => setState(() => usingWebsite = !usingWebsite),
-                    icon: const Icon(Icons.language),
-                    label: const Text('Use my club’s website'),
+                        : () => setState(() {
+                            usingManual = !usingManual;
+                            usingWebsite = false;
+                            if (usingManual && manualName.text.isEmpty)
+                              manualName.text = query.text.trim();
+                            selected = null;
+                            places = [];
+                            requestId = null;
+                            duplicate = null;
+                            contact = false;
+                            error = null;
+                          }),
+                    icon: Icon(
+                      usingManual
+                          ? Icons.search
+                          : Icons.edit_location_alt_outlined,
+                    ),
+                    label: Text(
+                      usingManual
+                          ? 'Search for my club instead'
+                          : 'Enter my club details manually',
+                    ),
                   ),
-                  if (usingWebsite || contact) ...[
+                  if (usingManual) ...[
                     const Text(
-                      'If Maps cannot find your club, enter its own website. We will check the club name and published contact address, then show you what we found.',
+                      'You can continue even if your club has no website or cannot be found. Enter your club’s name and the address where it plays. We will still check for an existing registration and verify your email.',
+                    ),
+                    field('Club name', manualName, onChanged: manualChanged),
+                    field(
+                      'Playing address line 1',
+                      manualAddress,
+                      onChanged: manualChanged,
                     ),
                     field(
-                      'Club website address',
-                      websiteAddress,
-                      keyboard: TextInputType.url,
+                      'Playing address line 2 (optional)',
+                      manualAddress2,
+                      onChanged: manualChanged,
                     ),
-                    OutlinedButton(
-                      onPressed: busy ? null : checkWebsite,
-                      child: const Text('Check club website'),
+                    field('Town or city', manualTown, onChanged: manualChanged),
+                    field('Postcode', manualPostcode, onChanged: manualChanged),
+                    FilledButton(
+                      onPressed: busy ? null : () => findClub('manual'),
+                      child: const Text('Check my club details'),
                     ),
                   ],
+                  if (_manualMatchMessage != null) Padding(padding: const EdgeInsets.symmetric(vertical:12),child:Text(_manualMatchMessage!,style:const TextStyle(fontWeight:FontWeight.bold))),
                   if (places.isNotEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 16),
@@ -289,6 +427,14 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('${p['formattedAddress'] ?? ''}'),
+                            if (p['source'] != 'manual' && p['source'] != 'saved_venue' && p['source'] != 'website')
+                              const Text('Found on Google — check this is your club'),
+                            if (p['source'] == 'manual')
+                              const Text('Your entered club and address'),
+                            if (p['source'] == 'saved_venue')
+                              const Text(
+                                'Address already held in the Bowls App',
+                              ),
                             if (p['source'] == 'website') ...[
                               const Text('Confirmed from the club’s website'),
                               SelectableText('${p['websiteUrl']}'),
@@ -313,6 +459,13 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
                             ? null
                             : () => setState(() {
                                 selected = p;
+                                if (usingManual) {
+                                  for (final entry in _manualInputs.entries) { entry.value.text = '${p[entry.key] ?? ''}'; }
+                                  _manualErrors = {};
+                                  _manualMatchMessage = p['source'] == 'manual'
+                                      ? 'Using the club and address you entered.'
+                                      : 'Using the club and address you selected. Please check the details before continuing.';
+                                }
                                 duplicate =
                                     p['duplicates'] is List &&
                                         (p['duplicates'] as List).isNotEmpty
@@ -325,8 +478,12 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
                     ),
                   if (places.isNotEmpty)
                     Text(
-                      places.any((p) => p['source'] == 'website')
+                      places.any((p) => p['source'] == 'manual')
+                          ? 'Check the club name and playing address before requesting your email code.'
+                          : places.any((p) => p['source'] == 'website')
                           ? 'Website details checked directly. Please review the club and address before continuing.'
+                          : places.any((p) => p['source'] == 'saved_venue')
+                          ? 'Results include addresses already held in the Bowls App. Please check the club name and address.'
                           : 'Club information from Google Maps',
                     ),
                   if (selected != null && !contact) ...[
@@ -411,7 +568,7 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
                       ),
                     ),
                   ),
-                if (contact) ClubRegistrationContact(duplicate: duplicate),
+                if (contact) ClubRegistrationContact(duplicate: duplicate, existingClub: _sameRegisteredClub),
                 if (!contact)
                   TextButton(
                     onPressed: () => setState(() => contact = true),
@@ -427,8 +584,9 @@ class _ClubRegistrationScreenState extends State<ClubRegistrationScreen> {
 }
 
 class ClubRegistrationContact extends StatelessWidget {
-  const ClubRegistrationContact({super.key, this.duplicate});
+  const ClubRegistrationContact({super.key, this.duplicate, this.existingClub = false});
   final String? duplicate;
+  final bool existingClub;
   Future<void> open(BuildContext context, Uri uri) async {
     try {
       if (await launchUrl(uri)) return;
@@ -451,12 +609,14 @@ class ClubRegistrationContact extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Let’s help you get your club online',
+            existingClub ? 'This club is already using the Bowls App' : 'Let’s help you get your club online',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
           Text(
-            duplicate != null
+            existingClub
+                ? '$duplicate is already registered. Sign in using your existing membership, or ask a club administrator to add you. If you are the Secretary and need help with access, contact Wayne below. Please do not create another copy of the club.'
+                : duplicate != null
                 ? 'We found an existing club or home venue that may be yours: $duplicate. Contact Wayne so we can help you get the right access and avoid creating a duplicate.'
                 : 'We couldn’t confidently confirm your club yet. Some clubs are listed under another name or share a venue. Contact Wayne and we’ll help you continue.',
           ),

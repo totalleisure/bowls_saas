@@ -5,16 +5,19 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/utils/date_format.dart';
+import 'fixture_official_labels.dart';
 import '../../core/widgets/club_member_picker_page.dart';
 
 class SetCaptainSection extends StatefulWidget {
   final Map<String, dynamic> fixture;
   final bool readOnly;
+  final Future<void> Function()? onSaved;
 
   const SetCaptainSection({
     super.key,
     required this.fixture,
     this.readOnly = false,
+    this.onSaved,
   });
 
   @override
@@ -26,11 +29,19 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
   String? _error;
 
   bool _isAdmin = false;
+  FixtureOfficialLabels get _labels =>
+      FixtureOfficialLabels.forFixture(widget.fixture);
 
   List<Map<String, dynamic>> _members = [];
 
   String? _selectedCaptainId;
   String? _selectedViceCaptainId;
+  String? _savedCaptainId;
+  String? _savedViceCaptainId;
+
+  bool get _captaincyChanged =>
+      _selectedCaptainId != _savedCaptainId ||
+      _selectedViceCaptainId != _savedViceCaptainId;
 
   String? _captainName;
   String? _viceCaptainName;
@@ -80,6 +91,8 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
 
       _selectedCaptainId = fx['captain_member_profile_id'] as String?;
       _selectedViceCaptainId = fx['vice_captain_member_profile_id'] as String?;
+      _savedCaptainId = _selectedCaptainId;
+      _savedViceCaptainId = _selectedViceCaptainId;
 
       _captainName = null;
       _viceCaptainName = null;
@@ -239,7 +252,7 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
     ];
   }
 
-  Future<void> _saveCaptaincy() async {
+  Future<bool> _saveCaptaincy() async {
     try {
       final client = Supabase.instance.client;
       final fixtureId = widget.fixture['id'] as String;
@@ -258,6 +271,8 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
         _selectedCaptainId = updated['captain_member_profile_id'] as String?;
         _selectedViceCaptainId =
             updated['vice_captain_member_profile_id'] as String?;
+        _savedCaptainId = _selectedCaptainId;
+        _savedViceCaptainId = _selectedViceCaptainId;
       });
 
       if (mounted) {
@@ -265,12 +280,27 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
           context,
         ).showSnackBar(const SnackBar(content: Text('Captaincy saved')));
       }
+      try {
+        await widget.onSaved?.call();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Assignment saved. Refresh the fixture to update its controls.',
+              ),
+            ),
+          );
+        }
+      }
+      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Save error: $e')));
       }
+      return false;
     }
   }
 
@@ -325,7 +355,7 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
     if (_error != null) {
       return Card(
         child: ListTile(
-          title: const Text('Captaincy'),
+          title: Text(_labels.heading),
           subtitle: Text(_error!),
           trailing: IconButton(
             icon: const Icon(Icons.refresh),
@@ -372,8 +402,8 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Captain',
+                        Text(
+                          _labels.captain,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 4),
@@ -393,8 +423,8 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Vice-captain',
+                        Text(
+                          _labels.vice,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 4),
@@ -431,7 +461,7 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
                       ),
                       onPressed: () async {
                         final selected = await _pickCaptaincyMember(
-                          title: 'Select Captain',
+                          title: 'Select ${_labels.captain}',
                           currentId: _selectedCaptainId,
                         );
 
@@ -458,7 +488,7 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
                       ),
                       onPressed: () async {
                         final selected = await _pickCaptaincyMember(
-                          title: 'Select Vice-captain',
+                          title: 'Select ${_labels.vice}',
                           currentId: _selectedViceCaptainId,
                         );
 
@@ -480,15 +510,25 @@ class _SetCaptainSectionState extends State<SetCaptainSection> {
               Row(
                 children: [
                   ElevatedButton(
+                    style: _captaincyChanged
+                        ? ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green.shade700,
+                            foregroundColor: Colors.white,
+                          )
+                        : null,
                     onPressed: () async {
-                      await _saveCaptaincy();
-                      setState(() => _editing = false);
+                      final saved = await _saveCaptaincy();
+                      if (saved && mounted) setState(() => _editing = false);
                     },
                     child: const Text('Save'),
                   ),
                   const SizedBox(width: 12),
                   TextButton(
-                    onPressed: () => setState(() => _editing = false),
+                    onPressed: () => setState(() {
+                      _selectedCaptainId = _savedCaptainId;
+                      _selectedViceCaptainId = _savedViceCaptainId;
+                      _editing = false;
+                    }),
                     child: const Text('Cancel'),
                   ),
                 ],

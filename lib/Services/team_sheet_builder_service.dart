@@ -101,7 +101,7 @@ class TeamSheetBuilderService implements TeamSheetDataSource {
     final selectionMode = competitionType['selection_mode']?.toString();
     final isInternal = competitionType['is_internal'] as bool?;
     final isPreselect =
-        selectionMode?.toLowerCase() == 'preselect' && isInternal == true;
+        selectionMode?.toLowerCase() == 'preselect';
     var playersPerRink = 4;
     final sheetRinks = <TeamSheetRink>[];
 

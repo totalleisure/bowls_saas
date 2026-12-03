@@ -120,6 +120,39 @@ class CompetitionRepository {
   final SupabaseClient client;
   CompetitionRepository(this.client);
 
+  Future<CompetitionRow> reminderSettings(String clubId) async =>
+      Map<String, dynamic>.from(
+        await client.rpc(
+              'get_competition_reminder_settings',
+              params: {'p_club': clubId},
+            )
+            as Map,
+      );
+
+  Future<void> setRemindersEnabled(String clubId, bool enabled) async {
+    await client.rpc(
+      'set_competition_reminders_enabled',
+      params: {'p_club': clubId, 'p_enabled': enabled},
+    );
+  }
+
+  Future<void> saveReminderSecretary(
+    String clubId,
+    String name,
+    String email,
+    String phone,
+  ) async {
+    await client.rpc(
+      'save_competition_reminder_secretary',
+      params: {
+        'p_club': clubId,
+        'p_name': name,
+        'p_email': email,
+        'p_phone': phone,
+      },
+    );
+  }
+
   Future<void> update(
     String id,
     String name,

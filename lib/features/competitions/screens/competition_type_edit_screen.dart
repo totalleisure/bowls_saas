@@ -6,17 +6,20 @@ import '../../../core/utils/hex_color.dart';
 import '../widgets/competition_type_colour_chip.dart';
 import 'colour_scheme_picker_screen.dart';
 import 'fixture_booking_start_times_screen.dart';
+import '../fixture_type_change_guidance.dart';
 
 class CompetitionTypeEditScreen extends StatefulWidget {
   final String clubId;
   final String? competitionTypeId;
   final bool readOnly;
+  final Map<String, dynamic>? initialTemplate;
 
   const CompetitionTypeEditScreen({
     super.key,
     required this.clubId,
     this.competitionTypeId,
     this.readOnly = false,
+    this.initialTemplate,
   });
 
   @override
@@ -38,6 +41,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
   bool _hasUnsavedChanges = false;
 
   bool _initialising = true;
+  Map<String, dynamic>? _originalType;
 
   void _markDirty() {
     if (_initialising) return;
@@ -60,6 +64,11 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
   bool _isInternal = false;
   bool _usesRinks = true;
   bool _bookableByMembers = false;
+  bool _allowStewardVolunteering = false;
+
+  bool get _stewardTypeEligible =>
+      !_bookableByMembers &&
+      (!_teamSelectionEnabled || _selectionMode != 'team');
 
   String _section = 'mens';
   String _dressCode = 'whites';
@@ -98,7 +107,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
 
   InputDecoration _lockedDec(String label, String key) => _dec(label).copyWith(
     suffixIcon: SizedBox(
-      width: 95,
+      width: 110,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -181,16 +190,19 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
     });
 
     try {
-      if (_isEdit) {
-        final res = await _client
-            .from('competition_types')
-            .select('''
+      if (_isEdit || widget.initialTemplate != null) {
+        final res = !_isEdit
+            ? widget.initialTemplate!
+            : await _client
+                  .from('competition_types')
+                  .select('''
               id,
               club_id,
               name,
               is_internal,
               uses_rinks,
-              bookable_by_members,              
+              bookable_by_members,
+              uses_stewards,
               section,
               tags,
               default_rinks_required,
@@ -208,9 +220,12 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
                 foreground_hex
               )
             ''')
-            .eq('id', widget.competitionTypeId!)
-            .single()
-            .order('name');
+                  .eq('id', widget.competitionTypeId!)
+                  .eq('club_id', widget.clubId)
+                  .single()
+                  .order('name');
+
+        if (_isEdit) _originalType = Map<String, dynamic>.from(res);
 
         final row = CompetitionType.fromMap(Map<String, dynamic>.from(res));
 
@@ -233,7 +248,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
           };
         }
 
-        _nameController.text = row.name;
+        _nameController.text = _isEdit ? row.name : '${row.name} — new type';
         _rinksController.text = row.defaultRinksRequired?.toString() ?? '';
         _playersController.text = row.defaultPlayersPerRink?.toString() ?? '';
         _durationController.text = row.defaultDurationMinutes?.toString() ?? '';
@@ -245,6 +260,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
 
         _usesRinks = res['uses_rinks'] == true;
         _bookableByMembers = res['bookable_by_members'] == true;
+        _allowStewardVolunteering = res['uses_stewards'] == true;
 
         _section = row.section;
         _dressCode = row.dressCode ?? 'whites';
@@ -266,6 +282,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
       });
 
       _initialising = false;
+      if (!_isEdit && widget.initialTemplate != null) _markDirty();
     } catch (e) {
       setState(() {
         _error = e.toString();
@@ -292,13 +309,157 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
     }
   }
 
+  Map<String, dynamic> _currentValues() => {
+    ..._locks,
+    'booking_start_times_enabled':
+        _bookableByMembers && _bookingStartTimesEnabled,
+    'club_id': widget.clubId,
+    'name': _nameController.text.trim(),
+    'is_internal': _isInternal,
+    'uses_rinks': _usesRinks,
+    'default_rinks_required': _usesRinks
+        ? _parseInt(_rinksController.text)
+        : null,
+    'default_players_per_rink': _usesRinks
+        ? _parseInt(_playersController.text)
+        : null,
+    'default_format': _usesRinks ? _defaultFormat : null,
+    'default_duration_minutes': _parseInt(_durationController.text),
+    'dress_code': _dressCode,
+    'team_selection_enabled': _teamSelectionEnabled,
+    'selection_mode': _teamSelectionEnabled ? _selectionMode : null,
+    'bookable_by_members': _bookableByMembers,
+    'uses_stewards': _stewardTypeEligible && _allowStewardVolunteering,
+    'section': _section,
+    'colour_scheme_id': _selectedColourScheme?.id,
+    'tags': _selectedTags.toList()..sort(),
+  };
+
+  Future<void> _createNewType() async {
+    final colour = _selectedColourScheme;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CompetitionTypeEditScreen(
+          clubId: widget.clubId,
+          initialTemplate: {
+            ..._currentValues(),
+            if (colour != null)
+              'colour_scheme': {
+                'id': colour.id,
+                'name': colour.name,
+                'background_hex': colour.backgroundHex,
+                'foreground_hex': colour.foregroundHex,
+              },
+          },
+        ),
+      ),
+    );
+    if (changed == true && mounted) {
+      setState(() => _hasUnsavedChanges = false);
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  Future<bool> _reviewWorkflowChange(Map<String, dynamic> payload) async {
+    if (!_isEdit || _originalType == null) return true;
+    final changes = fixtureTypeWorkflowChanges(_originalType!, payload);
+    if (changes.isEmpty) return true;
+    // Count on Save, rather than trusting a possibly stale count from page load.
+    final usage = await _client
+        .from('fixtures')
+        .count(CountOption.exact)
+        .eq('club_id', widget.clubId)
+        .eq('competition_type_id', widget.competitionTypeId!);
+    if (!mounted) return false;
+    final decision = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFFFFF3E0),
+        title: const Text('Create a new Fixture Type instead'),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${usage == 0 ? 'No existing fixtures are visible for this type. ' : '$usage existing fixture${usage == 1 ? '' : 's'} use this type. '}'
+                  'These changes can affect existing bookings, including historical fixtures, '
+                  'not just bookings created in future.',
+                ),
+                const SizedBox(height: 12),
+                for (final change in changes) ...[
+                  Text(change),
+                  const SizedBox(height: 12),
+                ],
+                const Text(
+                  'Recommended: create a distinctly named Fixture Type for the new booking process. '
+                  'The new form will copy your settings for review. The existing type and its bookings will stay unchanged.',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Repeat also refers to the Fixture Type. For the new process, start a new booking '
+                  'with the new type rather than repeating an old fixture.',
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'back'),
+            child: const Text('Return to editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'exception'),
+            child: const Text('Review exceptional change…'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, 'new'),
+            icon: const Icon(Icons.add),
+            label: const Text('Create a new Fixture Type'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return false;
+    if (decision == 'new') {
+      setState(() => _saving = false);
+      await _createNewType();
+      return false;
+    }
+    if (decision != 'exception') return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Change the existing type deliberately?'),
+            content: const Text(
+              'Use this only to correct the behaviour of existing fixtures intentionally. '
+              'Historical displays, player controls, Repeat and communications may be affected. '
+              'This does not convert or reconcile existing player and response records. '
+              'Creating a new type is the recommended choice.',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Keep existing type unchanged'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Apply to existing type'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   Future<void> _save() async {
     if (widget.readOnly) return;
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
-
-    final rinks = _parseInt(_rinksController.text);
-    final players = _parseInt(_playersController.text);
-    final duration = _parseInt(_durationController.text);
 
     // RSVP is the participation mode for events that do not use rinks.
     // Normalise older records before validating them.
@@ -354,31 +515,17 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
     });
 
     try {
-      final payload = <String, dynamic>{
-        ..._locks,
-        'booking_start_times_enabled':
-            _bookableByMembers && _bookingStartTimesEnabled,
-        'club_id': widget.clubId,
-        'name': _nameController.text.trim(),
-        'is_internal': _isInternal,
-        'uses_rinks': _usesRinks,
-        'default_rinks_required': _usesRinks ? rinks : null,
-        'default_players_per_rink': _usesRinks ? players : null,
-        'default_format': _usesRinks ? _defaultFormat : null,
-        'default_duration_minutes': duration,
-        'dress_code': _dressCode,
-        'team_selection_enabled': _teamSelectionEnabled,
-        'selection_mode': _teamSelectionEnabled ? _selectionMode : null,
-        'bookable_by_members': _bookableByMembers,
-        'section': _section,
-        'colour_scheme_id': _selectedColourScheme?.id,
-        'tags': _selectedTags.toList()..sort(),
-      };
+      final payload = _currentValues();
+      if (!await _reviewWorkflowChange(payload)) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       if (_isEdit) {
         await _client
             .from('competition_types')
             .update(payload)
-            .eq('id', widget.competitionTypeId!);
+            .eq('id', widget.competitionTypeId!)
+            .eq('club_id', widget.clubId);
       } else {
         await _client.from('competition_types').insert(payload);
       }
@@ -484,6 +631,45 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    if (_isEdit && !widget.readOnly) ...[
+                      Card(
+                        color: const Color(0xFFE3F2FD),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'A different booking process needs a new Fixture Type',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF174A79),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Changing participation mode, Internal / external or Uses rinks can alter '
+                                'existing and historical fixtures. Create a new, distinctly named type for a different process. '
+                                'Do not repurpose a type already used for bookings.',
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Names and colours also change existing displays. New defaults and locks can affect '
+                                'later edits and Repeat; they do not automatically rewrite saved booking times or rink counts.',
+                              ),
+                              TextButton.icon(
+                                onPressed: _saving ? null : _createNewType,
+                                icon: const Icon(Icons.add),
+                                label: const Text(
+                                  'Create a new type using these settings',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Container(
                       decoration: BoxDecoration(
                         color: _selectedColourScheme == null
@@ -544,6 +730,15 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
                         validator: (v) {
                           if ((v ?? '').trim().isEmpty) {
                             return 'Please enter a name';
+                          }
+                          if (!_isEdit &&
+                              widget.initialTemplate != null &&
+                              (v ?? '').trim().toLowerCase() ==
+                                  widget.initialTemplate!['name']
+                                      .toString()
+                                      .trim()
+                                      .toLowerCase()) {
+                            return 'Choose a distinct name for the new Fixture Type';
                           }
                           return null;
                         },
@@ -625,6 +820,27 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
                               title: const Text('Bookable by members'),
                               subtitle: const Text(
                                 'Allows members to use this fixture type themselves, usually for club competition bookings and other general member bookings.',
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            SwitchListTile(
+                              value:
+                                  _stewardTypeEligible &&
+                                  _allowStewardVolunteering,
+                              onChanged:
+                                  widget.readOnly || !_stewardTypeEligible
+                                  ? null
+                                  : (value) {
+                                      setState(
+                                        () => _allowStewardVolunteering = value,
+                                      );
+                                      _markDirty();
+                                    },
+                              title: const Text('Use Stewards'),
+                              subtitle: Text(
+                                _stewardTypeEligible
+                                    ? 'Approved Stewards can volunteer as captain or vice-captain, replacing an existing holder after confirmation, with the usual fixture rights. Open fixtures call these positions Steward and Vice-Steward; RSVP fixtures keep Captain and Vice-captain.'
+                                    : 'Not available for team fixtures or member bookings.',
                               ),
                               contentPadding: EdgeInsets.zero,
                             ),
@@ -797,7 +1013,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
                                       setState(() {
                                         _defaultFormat = value;
 
-                                        // 🔑 enforce players per rink automatically
+                                        // ðŸ”‘ enforce players per rink automatically
                                         _playersController.text =
                                             switch (value) {
                                               'singles' => '1',
@@ -835,7 +1051,7 @@ class _CompetitionTypeEditScreenState extends State<CompetitionTypeEditScreen> {
                             SwitchListTile(
                               title: const Text('Fixture Booking Start Times'),
                               subtitle: const Text(
-                                'Use permitted start times on Saturdays and Sundays only.',
+                                'Use permitted start times on the days selected in the Club timetable.',
                               ),
                               value: _bookingStartTimesEnabled,
                               onChanged: widget.readOnly

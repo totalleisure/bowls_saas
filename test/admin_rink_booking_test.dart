@@ -123,7 +123,9 @@ void main() {
           data = [profile('member', 'Alex', 'Admin')];
         } else if (path.endsWith('/venues')) {
           data = r.url.queryParameters['is_home_venue'] == 'eq.false'
-              ? []
+              ? [
+                  {'id': 'opponent-venue', 'name': 'Fictional Opponent Club'},
+                ]
               : [
                   if (multipleVenues && !select.contains('latitude,longitude'))
                     {'id': 'other-venue', 'name': 'A first venue'},
@@ -160,6 +162,15 @@ void main() {
                 .where((t) => t['uses_rinks'] == true)
                 .toList();
           }
+          final ascending = (r.url.queryParameters['order'] ?? '').startsWith(
+            'name.asc',
+          );
+          data = List<Map<String, dynamic>>.from(data as List)
+            ..sort(
+              (a, b) => ascending
+                  ? a['name'].toString().compareTo(b['name'].toString())
+                  : b['name'].toString().compareTo(a['name'].toString()),
+            );
         } else if (path.endsWith('/fixtures') && occupiedRinks > 0) {
           data = [
             {
@@ -291,6 +302,138 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+  for (final away in [false, true]) {
+    testWidgets(
+      'ordinary member External Fixture ${away ? 'Away' : 'Home'} keeps player workflow',
+      (t) async {
+        role = 'member';
+        types.add({
+          ...types[1],
+          'id': 'external',
+          'name': 'External Fixture',
+          'is_internal': false,
+          'lock_participation': true,
+        });
+        addTearDown(
+          () => types.removeWhere((type) => type['id'] == 'external'),
+        );
+        t.view.physicalSize = const Size(1300, 2400);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        await t.pumpWidget(
+          MaterialApp(
+            home: MemberFixtureCreationPage(
+              clubId: 'club',
+              clubName: 'Club',
+              initialDate: start,
+              initialGreenId: away ? null : 'green',
+              initialRinkLabel: away ? null : 'R2',
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.tap(find.text('External Fixture').last);
+        await t.pumpAndSettle();
+        if (away) {
+          await t.tap(find.byKey(const Key('start-away-fixture')));
+        } else {
+          await t.tap(find.text('Continue to fixture details'));
+        }
+        await t.pumpAndSettle();
+        expect(find.byType(CreateFixturePage), findsOneWidget);
+        expect(find.text('Players, opponents and rinks'), findsOneWidget);
+        expect(find.text('Opponent Club'), findsOneWidget);
+        expect(find.text(away ? 'Away' : 'Home'), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Admin, Alex'),
+          findsOneWidget,
+        );
+        if (away) {
+          expect(find.text('Choose a green'), findsNothing);
+          expect(
+            t
+                .widget<CreateFixturePage>(find.byType(CreateFixturePage))
+                .initialLocation,
+            FixtureLocationType.away,
+          );
+          await t.tap(find.text('Start Date & Time'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('OK'));
+          await t.pumpAndSettle();
+          await t.tap(find.byIcon(Icons.keyboard_outlined));
+          await t.pumpAndSettle();
+          await t.enterText(find.byType(TextField).first, '10');
+          await t.enterText(find.byType(TextField).last, '00');
+          await t.tap(find.text('OK'));
+          await t.pumpAndSettle();
+          await t.ensureVisible(find.text('Opponent Club'));
+          await t.tap(find.text('Select Club'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Fictional Opponent Club'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Save'));
+          await t.pumpAndSettle();
+          expect(saved, isNotNull);
+          final booking = saved!['p_booking'] as Map<String, dynamic>;
+          expect(booking['p_is_home'], isFalse);
+          expect(booking['p_venue_id'], 'opponent-venue');
+          expect(booking['p_opponent_venue_id'], 'venue');
+          expect(booking['p_green_area_id'], isNull);
+          expect(booking['p_home_rink_labels'], isEmpty);
+          expect(booking['p_captain_member_profile_id'], 'member');
+        } else {
+          await t.tap(find.text('Save'));
+          await t.pumpAndSettle();
+          expect(saved, isNotNull);
+          final booking = saved!['p_booking'] as Map<String, dynamic>;
+          expect(booking['p_is_home'], isTrue);
+          expect(booking['p_captain_member_profile_id'], 'member');
+          expect(booking['p_green_area_id'], 'green');
+          expect(booking['p_home_rink_labels'], [
+            {'team_no': 1, 'home_rink_label': 'R2'},
+          ]);
+        }
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets(
+    'External Fixture Pre-Select remains locked for an administrator',
+    (t) async {
+      types.add({
+        ...types[1],
+        'id': 'external-locked',
+        'name': 'External Fixture',
+        'is_internal': false,
+        'lock_participation': true,
+      });
+      addTearDown(
+        () => types.removeWhere((row) => row['id'] == 'external-locked'),
+      );
+      t.view.physicalSize = const Size(1300, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: CreateFixturePage(
+            clubId: 'club',
+            clubName: 'Club',
+            initialFixtureTypeId: 'external-locked',
+            initialLocation: FixtureLocationType.away,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final field = t.widget<DropdownButtonFormField<String>>(
+        find.byKey(const ValueKey('participation_external-locked_null')),
+      );
+      expect(field.onChanged, isNull);
+      expect(field.initialValue, 'preselect');
+      expect(t.takeException(), isNull);
+    },
+  );
   Future<void> openRink(WidgetTester t, {bool book = true}) async {
     t.view.physicalSize = const Size(1300, 2000);
     t.view.devicePixelRatio = 1;
@@ -377,6 +520,16 @@ void main() {
         expect(find.byType(MemberFixtureCreationPage), findsOneWidget);
         expect(find.text('Coaching Session'), findsOneWidget);
         expect(find.text('Committee Meeting'), findsNothing);
+        expect(
+          t.getTopLeft(find.text('Coaching Session')).dy,
+          lessThan(t.getTopLeft(find.text('Member Rink Booking')).dy),
+        );
+        expect(
+          requests
+              .lastWhere((u) => u.path.endsWith('/competition_types'))
+              .queryParameters['order'],
+          startsWith('name.asc'),
+        );
         await t.tap(find.text('Coaching Session'));
         await t.pumpAndSettle();
         await t.tap(find.text('Continue to fixture details'));
@@ -434,7 +587,7 @@ void main() {
       (u) => u.path.endsWith('/competition_types'),
     );
     expect(query.queryParameters['bookable_by_members'], 'eq.true');
-    expect(query.queryParameters['is_internal'], 'eq.true');
+    expect(query.queryParameters.containsKey('is_internal'), isFalse);
     expect(t.takeException(), isNull);
   });
   testWidgets('guest cannot book from a rink slot', (t) async {

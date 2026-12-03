@@ -1,6 +1,8 @@
 import '../config/venues_screen.dart';
 import '../members/members_screen.dart';
 import '../fixtures/fixtures_screen.dart';
+import '../reports/club_reports_screen.dart';
+import '../fixtures/deleted_fixture_bookings_screen.dart';
 import '../team/teams_screen.dart';
 import '../config/green_areas_screen.dart';
 import '../communications/mailing_lists_screen.dart';
@@ -230,6 +232,26 @@ class _ClubHomeScreenState extends State<ClubHomeScreen> {
               },
             ),
           ),
+          if (_canSetUpClub)
+            Card(child: ListTile(
+              leading: const Icon(Icons.restore),
+              title: const Text('Deleted bookings'),
+              subtitle: const Text('Restore unused fixtures and events within three days'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => DeletedFixtureBookingsScreen(clubId: widget.clubId))),
+            )),
+          if (_canSetUpClub)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.assessment_outlined),
+                title: const Text('Club reports and App usage'),
+                subtitle: const Text('Membership, activity and reported App revisions'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                  builder: (_) => ClubReportsScreen(clubId: widget.clubId))),
+              ),
+            ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.people_outline),

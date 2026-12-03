@@ -73,8 +73,8 @@ class _MemberInvitationScreenState extends State<MemberInvitationScreen> {
     );
     if (picked == null || picked.files.isEmpty || !mounted) return;
     final file = picked.files.single;
-    if (file.bytes == null || file.size > 1500000) {
-      throw Exception('Choose a PDF smaller than 1.5 MB.');
+    if (file.bytes == null || file.size > 2700000) {
+      throw Exception('Choose a PDF smaller than 2.7 MB.');
     }
     final approved = await showDialog<bool>(
       context: context,
@@ -286,8 +286,8 @@ class _MemberInvitationScreenState extends State<MemberInvitationScreen> {
               'Both guides are attached to every invitation. Open them below to check the approved copies.',
             ),
             for (final entry in const {
-              'introduction': 'Member introduction',
-              'android': 'Android & Samsung installation guide',
+              'introduction': 'Complete Players’ Manual',
+              'android': 'Installation guide - Apple, Windows and Android',
             }.entries) ...[
               const SizedBox(height: 12),
               Text(entry.value, style: Theme.of(context).textTheme.titleMedium),

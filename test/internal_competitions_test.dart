@@ -270,10 +270,21 @@ void main() {
         tester.widget<DropdownButtonFormField<String>>(format).onChanged,
         isNull,
       );
-      final players = find.byWidgetPredicate(
-        (w) => w is TextFormField && w.controller?.text == '1',
+      final players = find.widgetWithText(
+        TextFormField, 'Players per entry / team',
+      );
+      await tester.scrollUntilVisible(
+        players,
+        150,
+        scrollable: find.descendant(
+          of: find.byType(CompetitionSetupScreen),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        ).first,
       );
       expect(players, findsWidgets);
+      expect(tester.widget<TextFormField>(players).enabled, isFalse);
       final scoring = find.byWidgetPredicate(
         (w) => w is TextFormField && w.controller?.text == '21 shots',
       );

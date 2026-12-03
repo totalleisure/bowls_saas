@@ -1,0 +1,84 @@
+Production alignment completed: 3 December 2026
+
+CHANGES INCLUDED
+
+1. Backgrounds
+Remote background settings and SuperUser image/date controls; responsive phone,
+tablet and PC selection, including resized windows and landscape screens.
+Member pages use the selected artwork with readable solid cards. Sign-in keeps
+the original Total Leisure or club branding and excludes seasonal artwork.
+All 15 background images were uploaded and their contents verified against the
+Production source files. Christmas club-page artwork is enabled for 1-31 December
+2026. Future artwork changes can be made without another release once the updated
+app code has been installed.
+
+2. Competition reminders
+Daily 09:00 UTC checking supports seven-day deadline reminders and catch-up.
+It checks linked bookings first, then safely links a single exact matching,
+unclaimed competition booking with compatible players, type and format.
+Ambiguous matches and started scorecards require secretary review.
+Future linked bookings suppress arrangement reminders. Past linked bookings can
+prompt players for results; overdue, held or late-booked matches go to the
+secretary for review. Reminder records prevent repeated daily chasing.
+PRODUCTION CLUB REMINDER SWITCHES REMAIN OFF. Installing the process has not
+enabled automatic reminders or run a live linking/reminder sweep.
+
+3. Competition messages and contacts
+Publication, next-round and reminder messages distinguish Challengers/Opponents,
+include player contacts and gently explain the Challenger's arranging role.
+Marker requests identify the players as well as the competition/date/time.
+Competition reminder settings read the secretary from home venue records.
+The contact editor updates the secretary details in every home venue for that
+club, preserving other officers and member records. No duplicate contact table.
+
+4. Competition rink booking
+Competition booking follows the shared Book a Rink flow. A rink must be selected
+explicitly, including when only one is available; duration is handled in that flow.
+
+5. Stewards
+Member Steward status and eligible Fixture Type controls allow volunteering or
+replacing a captain/vice with confirmation and normal fixture rights.
+Open fixtures use Steward labels; RSVP fixtures retain Captain/Vice-captain.
+Team and member fixtures do not allow this self-appointment. Includes vice rights
+for rink-count changes, green unsaved-save highlighting and card-only refresh.
+
+6. Club setup
+Search includes known venues and Google. Manual club/address entry remains an
+available route. Found clubs are separate choices: no automatic selection or
+address replacement before the user chooses. Existing registrations have distinct
+guidance, field errors are clearer, and email verification remains compulsory.
+The two bundled onboarding PDF guides have also been copied across.
+
+DEPLOYMENT STATUS
+
+Source: reviewed shared changes copied to C:\src\bowls_saas; shared Dart source
+comparison passed. Production environment entry point reviewed separately.
+Database: corrective migration 20261203100442 applied and recorded in both
+projects; targeted deployed function definitions checked against staging.
+Backend services: Production registration, competition worker and publication
+preview updated; final staging preview consistency amendment also deployed.
+Storage: all 15 image contents verified; public app access/settings checked.
+Build: Production Windows debug build succeeded, version remains 1.6.10 (36).
+Stores: no Apple, Google or Microsoft store build uploaded or published.
+Source work remains uncommitted alongside existing unrelated changes.
+
+ENVIRONMENT SEPARATION
+
+Staging email restrictions and deployed test recipient policies were preserved.
+Production mailbox settings, credentials, project IDs and environment-specific
+database functions/grants were retained. Production reminders remain disabled;
+the existing enabled staging test-club setting was preserved.
+Previously discussed individual extension holds were not inserted in Production
+by this promotion; review them before enabling a live reminder sweep.
+
+VERIFICATION
+
+40 staging and 36 Production selected Flutter checks passed. Competition email
+checks passed (21 staging / 12 Production), plus 41 Production onboarding and
+environment checks. Production Windows debug build and source comparison passed.
+Live registration validation, database definition assertions, public background
+settings and image hashes were checked. The final deployed staging publication
+template was downloaded and compared with the reviewed replacement.
+
+Recovery: supabase/recovery/20261203_production_feature_alignment.sql
+Detailed before/after evidence: tmp/promotion-20261203

@@ -1,4 +1,6 @@
+import 'member_fixture_workflow.dart';
 import 'fixture_availability_service.dart';
+import 'widgets/fixture_deletion_summary.dart';
 import 'fixture_type_booking_policy.dart';
 import 'widgets/fixture_time_picker.dart';
 import '../competitions/widgets/competition_deadline_warning.dart';
@@ -19,6 +21,8 @@ import 'package:intl/intl.dart';
 
 import 'captain_view_section.dart';
 import 'set_captain_section.dart';
+import 'steward_volunteer_section.dart';
+import 'fixture_official_labels.dart';
 import 'fixture_display.dart';
 import 'open_session_communications.dart';
 import 'open_fixture_rinks_dialog.dart';
@@ -237,8 +241,9 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
       if (_isFixtureViceCaptain) return 'Deputy Organiser';
     }
 
-    if (_isFixtureCaptain) return 'Captain';
-    if (_isFixtureViceCaptain) return 'Vice-Captain';
+    final labels = FixtureOfficialLabels.forFixture(_fixture ?? {});
+    if (_isFixtureCaptain) return labels.captain;
+    if (_isFixtureViceCaptain) return labels.vice;
     if (_isSelector) return 'Selector';
     if (_isClubAdmin) return 'Club Admin';
     if (_isSuperuser) return 'Superuser';
@@ -284,9 +289,10 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
   }
 
   /// WORKFLOW (this replaces the old logic)
-  bool get _usesSimpleBookingWorkflow =>
-      _selectedCompetitionIsInternal &&
-      _selectedCompetitionSelectionMode == 'preselect';
+  bool get _usesSimpleBookingWorkflow => usesMemberFixtureWorkflow(
+    _selectedCompetitionType,
+    _selectedCompetitionSelectionMode,
+  );
 
   bool get _isHome {
     return _fixture?['is_home'] == true;
@@ -2241,7 +2247,7 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
           'team_id, team_name, dress_code, notes, participation_mode, '
           'captain_member_profile_id, vice_captain_member_profile_id, requires_rsvp, '
           'competition_type:competition_types!fixtures_competition_type_id_fkey('
-          'id, name, is_internal, selection_mode, uses_rinks, bookable_by_members, dress_code, lock_participation, lock_rinks, lock_format, lock_duration, default_duration_minutes, default_format, default_players_per_rink, booking_start_times_enabled, '
+          'id, name, is_internal, selection_mode, uses_rinks, bookable_by_members, uses_stewards, dress_code, lock_participation, lock_rinks, lock_format, lock_duration, default_duration_minutes, default_format, default_players_per_rink, booking_start_times_enabled, '
           'colour_scheme:fixture_colour_schemes('
           'id, name, background_hex, foreground_hex'
           ')'
@@ -2725,7 +2731,7 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
     if (!mounted) return;
     final canDelete = preview['can_delete'] == true;
     final captainMemberDelete = preview['captain_member_delete'] == true;
-    final canForceDelete = preview['can_force_delete'] == true;
+    final canForceDelete = !canDelete && preview['can_force_delete'] == true;
     final rsvps = preview['rsvps'] ?? 0;
     final selected = preview['selected_members'] ?? 0;
     final emailRows = preview['email_queue'] ?? 0;
@@ -2744,6 +2750,8 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                FixtureDeletionSummary(preview: preview),
+                const SizedBox(height: 12),
                 Text(
                   captainMemberDelete
                       ? 'Delete ${_fixture?['team_name'] ?? 'this fixture'} on ${_startAtLocal == null ? '' : DateFormat('d MMM yyyy HH:mm').format(_startAtLocal!)} and release its booked rinks? Selected players and markers will be told that the fixture has been cancelled, including anyone who has confirmed.'
@@ -4592,7 +4600,9 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  rinkLabel.isEmpty
+                                  _fixture?['is_home'] == false
+                                      ? 'Team $teamNo (Away fixture)'
+                                      : rinkLabel.isEmpty
                                       ? 'Team $teamNo (Rink not assigned)'
                                       : 'Team $teamNo (Rink $rinkLabel)',
                                   textAlign: TextAlign.center,
@@ -5600,6 +5610,27 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
     );
   }
 
+  Future<void> _refreshCaptaincy() async {
+    final officials = await _client
+        .from('fixtures')
+        .select(
+          'captain_member_profile_id, vice_captain_member_profile_id, '
+          'captain:member_profiles!fixtures_captain_member_profile_id_fkey(display_name), '
+          'vice:member_profiles!fixtures_vice_captain_member_profile_id_fkey(display_name)',
+        )
+        .eq('id', widget.fixtureId)
+        .single();
+    if (!mounted) return;
+    setState(() {
+      _fixture = {...?_fixture, ...officials};
+      _didChangeFixture = true;
+    });
+    // Keep the page and its scroll controller mounted. Recheck the controls
+    // granted by this assignment without reloading unrelated fixture cards or
+    // replacing any unsaved fixture/rink edits.
+    await _loadPermissions();
+  }
+
   Future<void> _refreshDetails() async {
     if (_refreshingDetails) return;
     if (_preselectDirty ||
@@ -5620,6 +5651,10 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
       await _loadMyRsvp();
       if (!mounted) return;
       await _loadMemberPreselectData();
+      if (!mounted) return;
+      // Rink rows and the capacity summary must describe the same reload.
+      // Assignments may have changed in another screen or admin session.
+      await _loadRinkAvailability(showLoading: false);
       if (!mounted) return;
       setState(() => _detailsRefreshVersion++);
     } catch (e) {
@@ -7229,6 +7264,7 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
                             type: _selectedCompetitionType,
                             windows: _bookingWindows,
                             privileged: _bookingRulesPrivileged,
+                            home: _fixture?['is_home'] != false,
                           ),
                           FixtureTimingControls(
                             start: DateFormat('EEE d MMM yyyy, h:mm a')
@@ -7277,7 +7313,7 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
                     ],
 
                     Text(
-                      'Captain & vice-captain',
+                      FixtureOfficialLabels.forFixture(fixture).heading,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -7286,9 +7322,20 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
                     const SizedBox(height: 8),
 
                     SetCaptainSection(
+                      key: ValueKey(
+                        'captaincy-${fixture['captain_member_profile_id']}-${fixture['vice_captain_member_profile_id']}',
+                      ),
                       fixture: fixture,
                       readOnly: isCancelled || !_canAssignCaptaincy,
+                      onSaved: _refreshCaptaincy,
                     ),
+                    if (!isCancelled &&
+                        (competitionType?['uses_stewards'] == true))
+                      StewardVolunteerSection(
+                        labels: FixtureOfficialLabels.forFixture(fixture),
+                        fixtureId: widget.fixtureId,
+                        onAssigned: _refreshCaptaincy,
+                      ),
 
                     if (!_usesSimpleBookingWorkflow) ...[
                       const SizedBox(height: 12),
