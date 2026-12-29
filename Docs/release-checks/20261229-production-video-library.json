@@ -1,0 +1,684 @@
+{
+  "project": "xfjelvvfoguzukgvxchh",
+  "guides": 22,
+  "video_files": 39,
+  "media_assets": 112,
+  "media_bytes": 357352500,
+  "public_range_checks": "passed",
+  "local_samples_match": true,
+  "catalogue_matches": true,
+  "assets": [
+    {
+      "object": "member-library/guide-01-landscape-295c755ec7e9.mp4",
+      "bytes": 12737698,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-01-landscape-295c755ec7e9.jpg",
+      "bytes": 13116,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-01-portrait-f4735c719e27.mp4",
+      "bytes": 15664116,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-01-portrait-f4735c719e27.jpg",
+      "bytes": 36388,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-02-landscape-0b0398c02680.mp4",
+      "bytes": 7095192,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-02-landscape-0b0398c02680.jpg",
+      "bytes": 7572,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-02-landscape-0b0398c02680.vtt",
+      "bytes": 1870,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-02-portrait-4a0db36c8f16.mp4",
+      "bytes": 3017176,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-02-portrait-4a0db36c8f16.jpg",
+      "bytes": 12903,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-02-portrait-4a0db36c8f16.vtt",
+      "bytes": 1870,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-03-landscape-f7e568edd6e8.mp4",
+      "bytes": 9729216,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-03-landscape-f7e568edd6e8.jpg",
+      "bytes": 8313,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-03-landscape-f7e568edd6e8.vtt",
+      "bytes": 2649,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-03-portrait-b5272deb1ae4.mp4",
+      "bytes": 4941344,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-03-portrait-b5272deb1ae4.jpg",
+      "bytes": 19496,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-03-portrait-b5272deb1ae4.vtt",
+      "bytes": 2649,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-04-landscape-4b3132d1347c.mp4",
+      "bytes": 5916880,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-04-landscape-4b3132d1347c.jpg",
+      "bytes": 7447,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-04-landscape-4b3132d1347c.vtt",
+      "bytes": 1400,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-04-portrait-9fea1e4f33fd.mp4",
+      "bytes": 2538646,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-04-portrait-9fea1e4f33fd.jpg",
+      "bytes": 15455,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-04-portrait-9fea1e4f33fd.vtt",
+      "bytes": 1400,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-05-landscape-be9054522f8e.mp4",
+      "bytes": 16690458,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-05-landscape-be9054522f8e.jpg",
+      "bytes": 12405,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-05-landscape-be9054522f8e.vtt",
+      "bytes": 11046,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-05-portrait-c8242fe50483.mp4",
+      "bytes": 19697842,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-05-portrait-c8242fe50483.jpg",
+      "bytes": 21752,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-05-portrait-c8242fe50483.vtt",
+      "bytes": 11046,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-06-landscape-fca015e1e209.mp4",
+      "bytes": 6781876,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-06-landscape-fca015e1e209.jpg",
+      "bytes": 7370,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-06-landscape-fca015e1e209.vtt",
+      "bytes": 1572,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-06-portrait-c4e2706ff76a.mp4",
+      "bytes": 2717411,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-06-portrait-c4e2706ff76a.jpg",
+      "bytes": 15308,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-06-portrait-c4e2706ff76a.vtt",
+      "bytes": 1572,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-07-landscape-720e1888207b.mp4",
+      "bytes": 8471555,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-07-landscape-720e1888207b.jpg",
+      "bytes": 8690,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-07-landscape-720e1888207b.vtt",
+      "bytes": 1858,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-07-portrait-31cbd4ac28bd.mp4",
+      "bytes": 3371608,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-07-portrait-31cbd4ac28bd.jpg",
+      "bytes": 17428,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-07-portrait-31cbd4ac28bd.vtt",
+      "bytes": 1858,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-08-landscape-146855ef4f6a.mp4",
+      "bytes": 3296953,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-08-landscape-146855ef4f6a.jpg",
+      "bytes": 9105,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-08-landscape-146855ef4f6a.vtt",
+      "bytes": 698,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-08-portrait-16d2d4a812ec.mp4",
+      "bytes": 1390083,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-08-portrait-16d2d4a812ec.jpg",
+      "bytes": 18220,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-08-portrait-16d2d4a812ec.vtt",
+      "bytes": 698,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-09-landscape-e9013a4105b2.mp4",
+      "bytes": 21509737,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-09-landscape-e9013a4105b2.jpg",
+      "bytes": 12259,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-09-landscape-e9013a4105b2.vtt",
+      "bytes": 14285,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-09-portrait-d8315198b028.mp4",
+      "bytes": 13168847,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-09-portrait-d8315198b028.jpg",
+      "bytes": 18957,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-09-portrait-d8315198b028.vtt",
+      "bytes": 14285,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-10-landscape-96722eb885a7.mp4",
+      "bytes": 36249910,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-10-landscape-96722eb885a7.jpg",
+      "bytes": 12507,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-10-landscape-96722eb885a7.vtt",
+      "bytes": 25188,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-10-portrait-b8776dcb54f3.mp4",
+      "bytes": 23460763,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-10-portrait-b8776dcb54f3.jpg",
+      "bytes": 21581,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-10-portrait-b8776dcb54f3.vtt",
+      "bytes": 25188,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-11-landscape-3206fbe90d2c.mp4",
+      "bytes": 6330285,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-11-landscape-3206fbe90d2c.jpg",
+      "bytes": 8850,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-11-landscape-3206fbe90d2c.vtt",
+      "bytes": 1455,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-11-portrait-d3b7781987a0.mp4",
+      "bytes": 2302020,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-11-portrait-d3b7781987a0.jpg",
+      "bytes": 17729,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-11-portrait-d3b7781987a0.vtt",
+      "bytes": 1455,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-12-landscape-3e39612cbc49.mp4",
+      "bytes": 21745691,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-12-landscape-3e39612cbc49.jpg",
+      "bytes": 19669,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-12-landscape-3e39612cbc49.vtt",
+      "bytes": 9571,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-13-landscape-d63d4cdaf9cd.mp4",
+      "bytes": 7630630,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-13-landscape-d63d4cdaf9cd.jpg",
+      "bytes": 9307,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-13-landscape-d63d4cdaf9cd.vtt",
+      "bytes": 2567,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-13-portrait-0a477b2d4f06.mp4",
+      "bytes": 3980146,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-13-portrait-0a477b2d4f06.jpg",
+      "bytes": 18804,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-13-portrait-0a477b2d4f06.vtt",
+      "bytes": 2567,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-14-landscape-27dcc80531c1.mp4",
+      "bytes": 12026272,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-14-landscape-27dcc80531c1.jpg",
+      "bytes": 7644,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-14-landscape-27dcc80531c1.vtt",
+      "bytes": 3741,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-14-portrait-58af2ecf6edf.mp4",
+      "bytes": 5925484,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-14-portrait-58af2ecf6edf.jpg",
+      "bytes": 16563,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-14-portrait-58af2ecf6edf.vtt",
+      "bytes": 3741,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-15-landscape-cb119a157333.mp4",
+      "bytes": 6411894,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-15-landscape-cb119a157333.jpg",
+      "bytes": 8700,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-15-landscape-cb119a157333.vtt",
+      "bytes": 1974,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-15-portrait-e8c4ad0d2912.mp4",
+      "bytes": 2978441,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-15-portrait-e8c4ad0d2912.jpg",
+      "bytes": 20674,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-15-portrait-e8c4ad0d2912.vtt",
+      "bytes": 1974,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-16-landscape-73262aba49e0.mp4",
+      "bytes": 4693629,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-16-landscape-73262aba49e0.jpg",
+      "bytes": 7869,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-16-landscape-73262aba49e0.vtt",
+      "bytes": 1337,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-16-portrait-7c3887c3d07e.mp4",
+      "bytes": 2426178,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-16-portrait-7c3887c3d07e.jpg",
+      "bytes": 19003,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-16-portrait-7c3887c3d07e.vtt",
+      "bytes": 1337,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-17-landscape-ce7e703f9546.mp4",
+      "bytes": 3530752,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-17-landscape-ce7e703f9546.jpg",
+      "bytes": 8005,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-17-landscape-ce7e703f9546.vtt",
+      "bytes": 1010,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-17-portrait-8800ec9dc1a0.mp4",
+      "bytes": 2386039,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-17-portrait-8800ec9dc1a0.jpg",
+      "bytes": 19055,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-17-portrait-8800ec9dc1a0.vtt",
+      "bytes": 1010,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-18-landscape-f14805117507.mp4",
+      "bytes": 7676716,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-18-landscape-f14805117507.jpg",
+      "bytes": 8427,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-18-landscape-f14805117507.vtt",
+      "bytes": 2508,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-18-portrait-3e1b3ca89389.mp4",
+      "bytes": 4087679,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-18-portrait-3e1b3ca89389.jpg",
+      "bytes": 19707,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-18-portrait-3e1b3ca89389.vtt",
+      "bytes": 2508,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-19-landscape-8edc87f4bb10.mp4",
+      "bytes": 5010603,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-19-landscape-8edc87f4bb10.jpg",
+      "bytes": 23528,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-19-landscape-8edc87f4bb10.vtt",
+      "bytes": 1627,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-20-landscape-0429e3140b4e.mp4",
+      "bytes": 14421392,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-20-landscape-0429e3140b4e.jpg",
+      "bytes": 11119,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-21-landscape-15af74a08cd0.mp4",
+      "bytes": 17121499,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-21-landscape-15af74a08cd0.jpg",
+      "bytes": 11514,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-22-landscape-3fa12d0a8178.mp4",
+      "bytes": 7484598,
+      "status": 206,
+      "sample_matches": true
+    },
+    {
+      "object": "member-library/guide-22-landscape-3fa12d0a8178.jpg",
+      "bytes": 21288,
+      "status": 206,
+      "sample_matches": true
+    }
+  ]
+}
