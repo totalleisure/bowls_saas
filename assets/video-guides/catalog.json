@@ -260,11 +260,18 @@
       "category": "Rink bookings",
       "formats": {
         "landscape": {
-          "path": "member-library/guide-12-landscape-3e39612cbc49.mp4",
-          "bytes": 21745691,
-          "seconds": 441.2083333333333,
-          "poster_path": "member-library/guide-12-landscape-3e39612cbc49.jpg",
-          "caption_path": "member-library/guide-12-landscape-3e39612cbc49.vtt"
+          "path": "member-library/guide-12-landscape-8e42d032da57.mp4",
+          "bytes": 37035379,
+          "seconds": 458.5416666666667,
+          "poster_path": "member-library/guide-12-landscape-8e42d032da57.jpg",
+          "caption_path": "member-library/guide-12-landscape-8e42d032da57.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-12-portrait-6025f837d120.mp4",
+          "bytes": 27753894,
+          "seconds": 458.5416666666667,
+          "poster_path": "member-library/guide-12-portrait-6025f837d120.jpg",
+          "caption_path": "member-library/guide-12-portrait-6025f837d120.vtt"
         }
       }
     },
