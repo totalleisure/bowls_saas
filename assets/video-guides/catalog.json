@@ -163,7 +163,7 @@
     {
       "id": "guide-08",
       "number": 8,
-      "title": "See the activities you’re involved in",
+      "title": "See the activities youâ€™re involved in",
       "description": "Use My involvement to focus on your own activities.",
       "category": "Diary List",
       "formats": {
@@ -232,7 +232,7 @@
     {
       "id": "guide-11",
       "number": 11,
-      "title": "Check a day’s rink availability",
+      "title": "Check a dayâ€™s rink availability",
       "description": "Read existing bookings and identify gaps that may be available.",
       "category": "Rink bookings",
       "formats": {
@@ -278,9 +278,9 @@
     {
       "id": "guide-13",
       "number": 13,
-      "title": "Tell your captain whether you’re available",
+      "title": "Tell your captain whether youâ€™re available",
       "description": "Reply to an RSVP availability request before the captain selects the team.",
-      "category": "Team matches — follow this order",
+      "category": "Team matches â€” follow this order",
       "formats": {
         "landscape": {
           "path": "member-library/guide-13-landscape-d63d4cdaf9cd.mp4",
@@ -303,7 +303,7 @@
       "number": 14,
       "title": "Accept or decline a team invitation",
       "description": "Respond after selection, check View Team and return to the Dashboard.",
-      "category": "Team matches — follow this order",
+      "category": "Team matches â€” follow this order",
       "formats": {
         "landscape": {
           "path": "member-library/guide-14-landscape-27dcc80531c1.mp4",
@@ -326,7 +326,7 @@
       "number": 15,
       "title": "Reply to a team invitation by email",
       "description": "An alternative to replying in the App: read the email, send your response and check it is recorded. You do not need to reply twice.",
-      "category": "Team matches — follow this order",
+      "category": "Team matches â€” follow this order",
       "formats": {
         "landscape": {
           "path": "member-library/guide-15-landscape-cb119a157333.mp4",
@@ -349,7 +349,7 @@
       "number": 16,
       "title": "Check your team position",
       "description": "Use View Team to see your playing position or reserve place and your teammates.",
-      "category": "Team matches — follow this order",
+      "category": "Team matches â€” follow this order",
       "formats": {
         "landscape": {
           "path": "member-library/guide-16-landscape-73262aba49e0.mp4",
@@ -372,7 +372,7 @@
       "number": 17,
       "title": "Check the details of an upcoming match",
       "description": "Check the date, time, venue, arrangements and your recorded response.",
-      "category": "Team matches — follow this order",
+      "category": "Team matches â€” follow this order",
       "formats": {
         "landscape": {
           "path": "member-library/guide-17-landscape-ce7e703f9546.mp4",
@@ -447,7 +447,7 @@
     {
       "id": "guide-21",
       "number": 21,
-      "title": "Make the captain’s job easier",
+      "title": "Make the captainâ€™s job easier",
       "description": "An overview of how the Dashboard helps with captain and team responsibilities.",
       "category": "Optional overviews",
       "formats": {
