@@ -30,18 +30,18 @@
       "category": "Getting started",
       "formats": {
         "landscape": {
-          "path": "member-library/guide-02-landscape-0b0398c02680.mp4",
-          "bytes": 7095192,
-          "seconds": 65.76,
-          "poster_path": "member-library/guide-02-landscape-0b0398c02680.jpg",
-          "caption_path": "member-library/guide-02-landscape-0b0398c02680.vtt"
+          "path": "member-library/guide-02-landscape-a7e018216cac.mp4",
+          "bytes": 8986596,
+          "seconds": 87.66,
+          "poster_path": "member-library/guide-02-landscape-a7e018216cac.jpg",
+          "caption_path": "member-library/guide-02-landscape-a7e018216cac.vtt"
         },
         "portrait": {
-          "path": "member-library/guide-02-portrait-4a0db36c8f16.mp4",
-          "bytes": 3017176,
-          "seconds": 65.76,
-          "poster_path": "member-library/guide-02-portrait-4a0db36c8f16.jpg",
-          "caption_path": "member-library/guide-02-portrait-4a0db36c8f16.vtt"
+          "path": "member-library/guide-02-portrait-7e5d28d6a1ec.mp4",
+          "bytes": 4040306,
+          "seconds": 87.66,
+          "poster_path": "member-library/guide-02-portrait-7e5d28d6a1ec.jpg",
+          "caption_path": "member-library/guide-02-portrait-7e5d28d6a1ec.vtt"
         }
       }
     },
