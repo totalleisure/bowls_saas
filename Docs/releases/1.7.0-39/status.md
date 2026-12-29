@@ -1,0 +1,11 @@
+# Apple committee release 1.7.0 (39)
+
+Production-only source prepared on the existing trusted Mac. Apple readback confirmed prior 1.6.12 (38) VALID with approved beta review and public 1.6.11 READY_FOR_SALE. Version 1.7.0/build 39 selected after that check. Existing LCPIBC Testing external committee group and Bowls_Distribution internal all-builds group verified; no tester membership changes.
+
+106 release files hash verified on the Mac. Production main.dart, secrets and signing settings retained. Results and accounts/subscriptions excluded. Complete Mac Flutter suite: 1,044 passed, five opt-in skips. Initial stale mocks in three booking/reminder test files were updated to the already-existing staging fixtures; no business assertions were removed. Existing Diary-date and reminder-preference tests cover those behaviours. Fifteen release-tool tests verify that committee-only mode requires an explicit group, rejects public submission and never calls the public App Store action.
+
+Unsigned iOS archive compiled successfully. Verified bundle com.totalleisure.bowlssaas, version 1.7.0, build 39. Mac Flutter 3.44.9/Dart 3.12.2 resolved SDK-pinned transitive/test libraries differently from the Windows SDK; reviewed lock differences retained locally. CocoaPods added the approved video dependencies to the Mac-local Podfile.lock. Other protected settings unchanged. Existing launch-image placeholder warning remains.
+
+Signing: Apple Distribution identity is valid. The harmless signing probe succeeds in the user's local Mac Terminal, but SSH signing returns errSecInternalComponent. No keychain permissions or private-key partition settings were broadened. User unlocked the keychain and performed the local signing probe. A local Terminal TestFlight-only command is prepared to build/sign/upload and request existing committee-group distribution. Upload, Apple processing, beta review and actual tester availability are NOT yet confirmed in this checkpoint.
+
+Public App Store submission/release is on hold. No Android or Microsoft build/release and no app minimum-build changes. No new database, storage or mailbox changes in this Apple-build task. Production videos were uploaded and verified in the preceding promotion.

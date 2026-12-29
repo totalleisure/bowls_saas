@@ -1,0 +1,3 @@
+# Total Leisure Bowls 1.7.0 (39) — committee TestFlight
+
+Authorised for the existing LCPIBC Testing committee group. Bowls_Distribution is the existing internal group with access to all builds. No tester membership changes. No public App Store metadata/review/release, Android or Microsoft release. Production source includes the approved competition, Diary, Video Guides and fixture fixes; Results and accounts remain staging-only. Apple preflight confirms 1.6.12 build 38 VALID/APPROVED and public 1.6.11 unchanged. Build 39 reserved after that readback. Upload, review and availability must be verified separately.

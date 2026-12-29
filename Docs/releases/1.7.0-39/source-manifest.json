@@ -1,0 +1,635 @@
+[
+  {
+    "path": "assets/video-guides/catalog.json",
+    "before_normalized": null,
+    "sha256": "3bec569ae6a99e8b8b0fd405c635884d78545c277ad4d7b2e334dd1669f065e3",
+    "bytes": 18162
+  },
+  {
+    "path": "assets/video-guides/thumbnails/book-a-rink.jpg",
+    "before_normalized": null,
+    "sha256": "06dcbc1ae9b1d6f90436ebb47280dc77539ecdee7e110e45e9e16246f65927bd",
+    "bytes": 18283
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-01.jpg",
+    "before_normalized": null,
+    "sha256": "4e54a45494ef5509298711cb1d6a068e8a50130a0683f669ebc4395d3c1ad7eb",
+    "bytes": 15637
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-02.jpg",
+    "before_normalized": null,
+    "sha256": "44674640f87bcde79c22d8116940209b4a3a54eac309b14c23c0231806fefffb",
+    "bytes": 15013
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-03.jpg",
+    "before_normalized": null,
+    "sha256": "2647403d142f00bc52f74dc0dc61c97e5a90e956b17c8191e11fd279f44516aa",
+    "bytes": 22828
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-04.jpg",
+    "before_normalized": null,
+    "sha256": "a98750f8375581dc8e821424ac66dbb7019338880e79937b1668b76c0e1ae740",
+    "bytes": 20681
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-05.jpg",
+    "before_normalized": null,
+    "sha256": "c94e28041859c098897886efe6469618d820ddb75c6a2f0f95e570268b95803e",
+    "bytes": 19665
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-06.jpg",
+    "before_normalized": null,
+    "sha256": "495d16fe59e1dd698efe37bbfe4a089829399233577ab0fe9e11decb52ed2393",
+    "bytes": 15953
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-07.jpg",
+    "before_normalized": null,
+    "sha256": "c4b58856e99ad6c9674649d155aeaadafd93fde16a719214efd66f12e6f3d98d",
+    "bytes": 17246
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-08.jpg",
+    "before_normalized": null,
+    "sha256": "7da68461508fdb15c899cd645897ea527a45c6fcf5ef030b32ce17a62d64ca2e",
+    "bytes": 15836
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-09.jpg",
+    "before_normalized": null,
+    "sha256": "2b095c6cf0da4341e303a648813b458c4af046e6cbd4049d0ac95867ff3f73c0",
+    "bytes": 15442
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-10.jpg",
+    "before_normalized": null,
+    "sha256": "3b1fb5aee1832958182b83d2a4d604d540192b86a1b69603268474223f67d339",
+    "bytes": 14991
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-11.jpg",
+    "before_normalized": null,
+    "sha256": "fa16de787722e4e06ff10ef79863fd4b837c1734a039f22654a6145f573d3a3a",
+    "bytes": 15852
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-13.jpg",
+    "before_normalized": null,
+    "sha256": "47505106d54c2c12aba00c14e2a134fa0d7b9cf47e4991006d0c5c575286740c",
+    "bytes": 18824
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-14.jpg",
+    "before_normalized": null,
+    "sha256": "71915b89cf93ab3ab8d699b17989736ac82ad105adab34030e42e8362655076c",
+    "bytes": 16066
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-15.jpg",
+    "before_normalized": null,
+    "sha256": "84b8abf84139147a092e8ad68805c0d42ae17fde07bce07f369581b280396aea",
+    "bytes": 17475
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-16.jpg",
+    "before_normalized": null,
+    "sha256": "3bdcb4193880a72f25f38929211936063ec6f169db2d2adcd7971ae1530ba8b8",
+    "bytes": 15644
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-17.jpg",
+    "before_normalized": null,
+    "sha256": "ec5c7c690a0a5089b6970086dae8f35a88e067d95ccab34a8e0c7350d2418a1e",
+    "bytes": 16010
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-18.jpg",
+    "before_normalized": null,
+    "sha256": "7954d637e5270bd64606a2cc39216daac538243aae86d5fb657e14b5855efacd",
+    "bytes": 18615
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-19.jpg",
+    "before_normalized": null,
+    "sha256": "e3b6b88665e62ed07d1791acfb24bd8585d00718f4c1dc6e4c532d1b5531c27f",
+    "bytes": 8206
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-20.jpg",
+    "before_normalized": null,
+    "sha256": "d94795b3ac6a106c9863fc48ec27cdebeb6e8187e41ab46f0b258cea35f2c225",
+    "bytes": 12563
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-21.jpg",
+    "before_normalized": null,
+    "sha256": "f4287f320a61e6242b14d31cad5f712694e7d37a44d8eb10de1be4567718a311",
+    "bytes": 14579
+  },
+  {
+    "path": "assets/video-guides/thumbnails/guide-22.jpg",
+    "before_normalized": null,
+    "sha256": "f3fc4569a1c4560283c2d2dbd0e7dcd8cc5cc5f652e933333ad78b43470da575",
+    "bytes": 12543
+  },
+  {
+    "path": "lib/features/clubs/club_dashboard_screen.dart",
+    "before_normalized": "986e55f3e01238a9c4955142c288ee7a12adfe7b62fe58ee0eff32b10c6f8993",
+    "sha256": "d8f9ef854c2294fe79c0825526fb768bf2c4dcfa21432a1fc1d1dead9af8bd22",
+    "bytes": 75204
+  },
+  {
+    "path": "lib/features/clubs/club_start_screen.dart",
+    "before_normalized": "f419985f3748d684ba7247eca16efbe15384948de85d3b5c0908a973f36022df",
+    "sha256": "10e4beb30682527a3614709e680e4edbf1276e6cd773d83f851a2a33cf84d7de",
+    "bytes": 12474
+  },
+  {
+    "path": "lib/features/clubs/next_match_start_preference.dart",
+    "before_normalized": null,
+    "sha256": "b57b1914de084efbd1a151df3a0bf581060ac9f494a5e5e68d9f7a99a5afccf7",
+    "bytes": 778
+  },
+  {
+    "path": "lib/features/communications/member_options_menu.dart",
+    "before_normalized": "502ac631698488da5e20ae9614a71e7d62e17257e30b7e4b9a131f09224a4f9f",
+    "sha256": "7a064002945fe861a47778fee19071ce9841582006562df9baccfbf09e825b32",
+    "bytes": 9408
+  },
+  {
+    "path": "lib/features/competitions/competition_arrangement_repository.dart",
+    "before_normalized": "09a255b8bd5b5a02edd104752281719f19375e9269e6ae8acaa162dbe929281f",
+    "sha256": "4adb3195446e1cc389b6e49fa7879c8e670361e61c86665c3043f300972886ee",
+    "bytes": 3428
+  },
+  {
+    "path": "lib/features/competitions/competition_bracket_pdf.dart",
+    "before_normalized": "bd87f9a6927e877daddcb1a6f36d29363d079f0f61a3b4cf42781cfb2d12a776",
+    "sha256": "fe2bdddf24cec0817c7e6e66bf783c191bc1413bf4d5a68c51bc3746f36c709d",
+    "bytes": 29822
+  },
+  {
+    "path": "lib/features/competitions/competition_repository.dart",
+    "before_normalized": "f85821a3de363b8636736c33be2a6b676e86b33c4aa4191510105092f7d89797",
+    "sha256": "56a0d2b99a14ace0cdf823982612b81cbd5ac04aa8815f44dadee7542c72642b",
+    "bytes": 23458
+  },
+  {
+    "path": "lib/features/competitions/group_stage.dart",
+    "before_normalized": null,
+    "sha256": "fab7461b47b6fd41bce81e797a0d871571ddf323268293fbb37931be9de045ec",
+    "bytes": 4099
+  },
+  {
+    "path": "lib/features/competitions/screens/competition_arrangement_screen.dart",
+    "before_normalized": "78613aa1f31260fcd18a90c9da5e3e7a77c49a68b3d0429f3f9f9901e6a5c8b6",
+    "sha256": "564a04f7c6f9f5b75c09477a177353478bbc1e412d1ded7425a4ce930919ef91",
+    "bytes": 23146
+  },
+  {
+    "path": "lib/features/competitions/screens/competition_publication_screen.dart",
+    "before_normalized": "bc25fdf3d860d7fa65f38d2d76f7a298734bab1fac8987a85a3567e0ca2714ad",
+    "sha256": "5317941dbbaf20284f377b747496585629b04ad6253713ac13ad3666861cca4b",
+    "bytes": 12301
+  },
+  {
+    "path": "lib/features/competitions/screens/competition_season_screen.dart",
+    "before_normalized": "57964a9671d65b7082009897357bd54cd6bb146884f79156f3a86bfa2fee3163",
+    "sha256": "b60fbcc23084172393ff310aa687c24bedee80e414cc869d925b859ae01ea95d",
+    "bytes": 95230
+  },
+  {
+    "path": "lib/features/competitions/screens/competition_setup_screen.dart",
+    "before_normalized": "622bf37b8966c957d82c285430717377c2473b6dbb0eae2d5973a5068b0a362f",
+    "sha256": "986e441672dfb2ad4fe257f8fab0d1d5592c0e27ec2a0b5727c01c5d17abdd2a",
+    "bytes": 19566
+  },
+  {
+    "path": "lib/features/competitions/widgets/competition_fixture_type_field.dart",
+    "before_normalized": null,
+    "sha256": "e65cbb571b80dd195e24a9d7f1137b52974b94b2e1bf27255fd7f9e2f20e181f",
+    "bytes": 4423
+  },
+  {
+    "path": "lib/features/competitions/widgets/group_allocation_dialog.dart",
+    "before_normalized": null,
+    "sha256": "b9282b97aef449ae6b1de46aab2ec6a7849a4536f9741cebd98a26c5fac4a17e",
+    "bytes": 7300
+  },
+  {
+    "path": "lib/features/competitions/widgets/group_stage_panel.dart",
+    "before_normalized": null,
+    "sha256": "b4344e1b8e2996549318f31dbbe023f1bc29315e2949b6bdad6ba6e21b3aaf46",
+    "bytes": 33424
+  },
+  {
+    "path": "lib/features/diary/absences/diary_away.dart",
+    "before_normalized": null,
+    "sha256": "17b7ae28befde32f099b036a1e8f5002b517de6d20f8f74404d750dacefd1497",
+    "bytes": 15167
+  },
+  {
+    "path": "lib/features/diary/diary_day_screen.dart",
+    "before_normalized": "f1229e6d15fea7ffa90e1e2a0031ada1de6f770e43adcb69fd88625200ed83df",
+    "sha256": "d28f2a719150ff6e018dc75619f1294b255eb568e6979d87685464fb3296433b",
+    "bytes": 25892
+  },
+  {
+    "path": "lib/features/diary/diary_list_repository.dart",
+    "before_normalized": "3d8b951d0788784fcdd799b64ea5999f89aa3f06adf62ef92c661d841a658d55",
+    "sha256": "ee479b3724157091fa7e0783281cd5c6c673940e32b7b4fb786427e57fa9699f",
+    "bytes": 5061
+  },
+  {
+    "path": "lib/features/diary/diary_list_screen.dart",
+    "before_normalized": "8827436a16bacb3c7d540b327988e0d5edcf5e47f752bb9c144cefe42b707a0f",
+    "sha256": "f1b0540fdef70feb8f415a681669d809013a5fecbfa1d263ea3466f6a5dbd907",
+    "bytes": 39288
+  },
+  {
+    "path": "lib/features/diary/diary_view_bar.dart",
+    "before_normalized": "59b6bc236a210a915e4426eb630798a1967e7e2fe2a815bfe59f535eec694c24",
+    "sha256": "8606ff2aa59260c83910db47f24085029a833bb776c98ba920b1f5170aaf99ca",
+    "bytes": 2680
+  },
+  {
+    "path": "lib/features/diary/month_calendar.dart",
+    "before_normalized": "443516a32f78d15ffd5706f99ff31323cc3a446e1c45c053ad71fa8ada7503b2",
+    "sha256": "4a4966e2233c9bf20a1ba8eb763aa420250c080a05961531ac149bf6df42352e",
+    "bytes": 14237
+  },
+  {
+    "path": "lib/features/diary/month_calendar_size_preference.dart",
+    "before_normalized": null,
+    "sha256": "594af2d0a2f29fb0b859d69d606194db2b7e1c4bc69cbf37e3c523f3a91981fe",
+    "bytes": 1848
+  },
+  {
+    "path": "lib/features/diary/month_overview_screen.dart",
+    "before_normalized": "d4a0696d28c551505813d9f9b1f17ceaecbf67fcaabcd021c4e51c4f8d282641",
+    "sha256": "82d45b5f75d264f91a8783d626dd77593dbe23716553c74c08dfe3e086a08ea7",
+    "bytes": 17784
+  },
+  {
+    "path": "lib/features/fixtures/captain_view_section.dart",
+    "before_normalized": "b2dedccf065a681d44377439fde7bea5ed48870ff1a2497ae7435b9d35d432b7",
+    "sha256": "119d0e8731d049dc1a0849a12078c0475058b7b65fb5440d7197fd2b8b7caf00",
+    "bytes": 12579
+  },
+  {
+    "path": "lib/features/fixtures/create_fixture_page.dart",
+    "before_normalized": "f654f4cab97fc4106223a5828bf3fe4d299ffe4007aa35f31286531d796c31e7",
+    "sha256": "19192e18e93b60ed4276054432bf3a32df22f4d43eb90e326f8f8054207832ae",
+    "bytes": 203949
+  },
+  {
+    "path": "lib/features/fixtures/fixture_availability_service.dart",
+    "before_normalized": "4790829c2854cb24c7d01fec39fe1811986ebee9ed2dc4a47175b0fd30b65c31",
+    "sha256": "c5a1b0cad5e5ee70a7470dbb7625d21b96ad63dec52f273445f9db34b4f4de1d",
+    "bytes": 4191
+  },
+  {
+    "path": "lib/features/fixtures/fixture_details_page.dart",
+    "before_normalized": "4207857bcbf3442f71158de4bcf3eaab0a6df3f11906221514beb739e24640aa",
+    "sha256": "b1753f9490938f1376b293bd0b5c4b8a46da2154a30eb440a81eaafca0c151b6",
+    "bytes": 260823
+  },
+  {
+    "path": "lib/features/fixtures/fixture_display.dart",
+    "before_normalized": "c3e1f664afa0f3de1bf88fe80ef2f79cf8d8d2b468d66d263475dfb215a2119d",
+    "sha256": "ad56dca0999f149ab8049b2d036dd6ba5ecb790d38078c998fdee6e3108bfb30",
+    "bytes": 12438
+  },
+  {
+    "path": "lib/features/fixtures/fixture_heading.dart",
+    "before_normalized": null,
+    "sha256": "79a06b7bace351af7e832a7b466117f136dc816718055ed7a4e94d97c9b02f9e",
+    "bytes": 743
+  },
+  {
+    "path": "lib/features/fixtures/fixtures_screen.dart",
+    "before_normalized": "9161c6822ccd9ee5edfd86657d08cc8c101a381affb119876b65822d9cef5579",
+    "sha256": "ce380b56fb2be96cff75cc833102b1d5bf28c2a34d64a667f0f37bd80df0fcef",
+    "bytes": 15311
+  },
+  {
+    "path": "lib/features/fixtures/member_booking_repository.dart",
+    "before_normalized": "64c3925575582eae2701843eda5fc4cdd0ab07dfb21d39a7333bbcb875ec5db4",
+    "sha256": "3df6f6ead1d3b8aca20f0c2392027de95b10cf5ab021b4d9e69065e0032dfcee",
+    "bytes": 15206
+  },
+  {
+    "path": "lib/features/fixtures/member_fixture_creation_page.dart",
+    "before_normalized": "6d8f18ec89480f9db7c5c9424dd6a3d5981a624872bffe5c1097a6c0485b19c7",
+    "sha256": "750f1c8b048cca0c4eb34373c066450a5f195ffc1eae2fa990ab7f33710b906f",
+    "bytes": 55849
+  },
+  {
+    "path": "lib/features/fixtures/next_fixture_reminder_button.dart",
+    "before_normalized": "0014441875e52df6548f7ad837702740884d34f9188956830d3430902a43c3b2",
+    "sha256": "b1328da5641e2212987b5f6d2ce64b5081dce11b6fe5b67f310b6048e7b9eb09",
+    "bytes": 3496
+  },
+  {
+    "path": "lib/features/fixtures/team_response_strip.dart",
+    "before_normalized": null,
+    "sha256": "60fa3177b6532fa7c41830fb66569ac14c2a56e2246a0aacfb855678c7469ddd",
+    "bytes": 4659
+  },
+  {
+    "path": "lib/features/fixtures/widgets/external_preselect_name_dialog.dart",
+    "before_normalized": null,
+    "sha256": "cf87c84ba9eb95315b773f251fa8c1bb6c01aeb24a18b45b24adaeafe32b9c29",
+    "bytes": 1786
+  },
+  {
+    "path": "lib/features/fixtures/widgets/fixture_response_panel.dart",
+    "before_normalized": "00bb558c2f581f6caad86e3578169068b066de1672b70eaeb5a43538bb5dceb8",
+    "sha256": "656e2496580770932cb04201184de60289d51be4b1aa9167e0f67fb036a52ccf",
+    "bytes": 6842
+  },
+  {
+    "path": "lib/features/help/admin_help_screen.dart",
+    "before_normalized": "1b9f43d2ddbcdfb468557c432304a0f72746dcf051d1eb3d7aced13f786ebbff",
+    "sha256": "93f89b35ff61b20ff92c24382c83082b89bbe9f56815230bf4e7e997ccf815d3",
+    "bytes": 50793
+  },
+  {
+    "path": "lib/features/help/player_help_screen.dart",
+    "before_normalized": "9ae740d7f7ec979a67e66f8000884a025646e46f28fad823e9a8e5ec942a2e65",
+    "sha256": "aaac654ba446ac63441ef763aec8533544a816c3dc48102ecacfc4efae16e230",
+    "bytes": 44001
+  },
+  {
+    "path": "lib/features/help/video_downloads.dart",
+    "before_normalized": null,
+    "sha256": "aaed3ea525fc3619eb459e9a046d1f2020e5d811dc738d3e9965e4644cda2c9e",
+    "bytes": 123
+  },
+  {
+    "path": "lib/features/help/video_downloads_base.dart",
+    "before_normalized": null,
+    "sha256": "8e0ffa419d28f87506900a71cdfdb218ff5aa8efff81ee55046598fc311a7a48",
+    "bytes": 637
+  },
+  {
+    "path": "lib/features/help/video_downloads_io.dart",
+    "before_normalized": null,
+    "sha256": "4efe1f5acc2c0e1b11e1973b2f1e2df7ac011973b0338aa308439253579c61a8",
+    "bytes": 7607
+  },
+  {
+    "path": "lib/features/help/video_downloads_stub.dart",
+    "before_normalized": null,
+    "sha256": "bae9f66d43c18fdf53b44b09bdd1cc214303eba5b7c6fc8e00dac41d82559cd0",
+    "bytes": 828
+  },
+  {
+    "path": "lib/features/help/video_guide_controls.dart",
+    "before_normalized": null,
+    "sha256": "b293f38ff648041f65f0b2fbc63c632045452c35078aaa9bc0cfd433c18e973c",
+    "bytes": 11756
+  },
+  {
+    "path": "lib/features/help/video_guide_detail_screen.dart",
+    "before_normalized": null,
+    "sha256": "9a19288079e61a2e1e147338c44facc9b5ef4476af2481586ad73f0c5a52e574",
+    "bytes": 10417
+  },
+  {
+    "path": "lib/features/help/video_guide_player_screen.dart",
+    "before_normalized": null,
+    "sha256": "3084ecb951fba68a0d13c46ecea400a0e70eddf99541d404eebee5e068cc530b",
+    "bytes": 12368
+  },
+  {
+    "path": "lib/features/help/video_guides_repository.dart",
+    "before_normalized": null,
+    "sha256": "ce8078fa4cca55bd23075701348c036170cf7ec8fd90c1f445204b6069c575f7",
+    "bytes": 6822
+  },
+  {
+    "path": "lib/features/help/video_guides_screen.dart",
+    "before_normalized": null,
+    "sha256": "0eae6dc5f01845bc9d3cc3287cf36fa1346aa1e5348327c97c60b10e69d7f73e",
+    "bytes": 14936
+  },
+  {
+    "path": "lib/features/help/video_playback_checkpoint.dart",
+    "before_normalized": null,
+    "sha256": "f1772832abf68fd05ee19eb61ffeea6258b95c62d0732d9b6d2c1d4d16198928",
+    "bytes": 1189
+  },
+  {
+    "path": "lib/features/help/video_playback_end.dart",
+    "before_normalized": null,
+    "sha256": "afc78e120a8fffe33f88d91004748ee32749da5d79f1c72cfc38e9772ffcef17",
+    "bytes": 1448
+  },
+  {
+    "path": "lib/features/team/manage_team_screen.dart",
+    "before_normalized": "ba8a583a85b3785fd170deefa17aca433252f552e08b6a928cedb72fe84c953d",
+    "sha256": "f7139217764cd28d97abe8d277526c935b18bf2bd2337fddcec469b130801151",
+    "bytes": 148207
+  },
+  {
+    "path": "lib/features/team/team_pool_screen.dart",
+    "before_normalized": "17657851d0a5986d2b2c1b76c3f8d1f2138fd20073a29de93e6e98bee876207c",
+    "sha256": "72b36b08463bd1e329dc87877ad45ae438376c4f61728ae075ec5e063379adfb",
+    "bytes": 21392
+  },
+  {
+    "path": "lib/features/team/teams_screen.dart",
+    "before_normalized": "466302e5958557d2b2bf2445369884dfb971c12af475cba48cb3562476f87603",
+    "sha256": "f9aada7e6acd142d4c6e96ea5be57b49183384d4c92504bc80b4c1fe5ec90fb8",
+    "bytes": 8088
+  },
+  {
+    "path": "test/club_start_options_test.dart",
+    "before_normalized": "cfcc3ea3a51c80b96b8afaea8c42ad0ec1ad238b38b90f6dd23a97c248f99c53",
+    "sha256": "30de06e71b337d2c09dd521a3c3b4138696bcf3533d295a8615d7a32e40e2a7c",
+    "bytes": 14670
+  },
+  {
+    "path": "test/competition_arrangement_screen_test.dart",
+    "before_normalized": "e4040cb3395f3a5472696ad4ecf5d71413c0f3bc6fe54ee1b4c6cbae07ab4f2c",
+    "sha256": "67bec5a1694218c1e0ea4c3ba1178cdf49ad569c59396c39fc282347221bdf2d",
+    "bytes": 8046
+  },
+  {
+    "path": "test/competition_fixture_type_picker_test.dart",
+    "before_normalized": null,
+    "sha256": "6be226160c78470654905d77f65072ce57484816b0a73d0bc5f5d434fdf7904c",
+    "bytes": 2951
+  },
+  {
+    "path": "test/competition_group_knockout_print_test.dart",
+    "before_normalized": null,
+    "sha256": "3fccf2421ffecd93a1e6cc870fcc277410423071180fbb72d9100c777e2b895d",
+    "bytes": 3441
+  },
+  {
+    "path": "test/competition_group_stage_test.dart",
+    "before_normalized": null,
+    "sha256": "1629a8e65bbfd65866079efb0c82b6d52f6ceaaccd6b4103d2b9a266d9d1a46d",
+    "bytes": 11899
+  },
+  {
+    "path": "test/competition_mixed_groups_test.dart",
+    "before_normalized": null,
+    "sha256": "2dab31ff9091460390c7540e266a4be9bc4d4e94865de2c5f1a4075931974ed3",
+    "bytes": 5664
+  },
+  {
+    "path": "test/competition_publication_screen_test.dart",
+    "before_normalized": "ff9e4a218e5473b56658dfa557732d4ff6ceb385fc53788af5f62e15b83c8024",
+    "sha256": "2b4665555b11788a8c3a175531e257da6f3174c216bfbceecdb2b577bafff129",
+    "bytes": 6612
+  },
+  {
+    "path": "test/competition_qualification_undo_test.dart",
+    "before_normalized": null,
+    "sha256": "01d2065e1df74a0fb0800447a89bc99e0b3433632c740ba263645f3d5464edea",
+    "bytes": 4839
+  },
+  {
+    "path": "test/competition_shared_rink_booking_test.dart",
+    "before_normalized": "6a0558f26fb3e4654e2a63bfc1e69ce60a4fb77b053ea0269b42e4330ecd132d",
+    "sha256": "c8d975e3c6846f31049949ba7eb8f99bb113e18db0a101caacb9e552a6a9285e",
+    "bytes": 7084
+  },
+  {
+    "path": "test/external_preselect_name_dialog_test.dart",
+    "before_normalized": null,
+    "sha256": "10467cf977c8361993f4ad6b0076b02cb9ab517260a30c7d26a12c3b92c0813f",
+    "bytes": 2073
+  },
+  {
+    "path": "test/fixture_heading_test.dart",
+    "before_normalized": null,
+    "sha256": "c3aa962cb6c0a24cc9d2b824e4f984a30483d8577b3e8e534e63290329541dae",
+    "bytes": 2419
+  },
+  {
+    "path": "test/fixture_response_panel_test.dart",
+    "before_normalized": "0989b1b5c7017cd6cff42495d631c097dc68ce2411bc3d2e8b1c535df7198a25",
+    "sha256": "833dc91c95c410bf0da62d677087bd4ecaf3919e3b54962802d84e33758b03ca",
+    "bytes": 6817
+  },
+  {
+    "path": "test/internal_competitions_test.dart",
+    "before_normalized": "114dbd700234b2ea248da9078b2eb9cf89fd12d7698cdca8275f82127f17ff83",
+    "sha256": "bf1772ba0c9df5610d87400d711abbf05b4ec35de924fd463cabf7115c2babab",
+    "bytes": 32033
+  },
+  {
+    "path": "test/member_video_library_test.dart",
+    "before_normalized": null,
+    "sha256": "74837759c700bb7702ad08cdbc4b3458f1b0374d54cee6b6ff642112061cf91d",
+    "bytes": 13275
+  },
+  {
+    "path": "test/month_calendar_size_navigation_test.dart",
+    "before_normalized": null,
+    "sha256": "f7b3f3c42a161b93bc97928ade09de72dbb317581ad8991abb73f0dfb3850d6f",
+    "bytes": 4740
+  },
+  {
+    "path": "test/month_calendar_size_preference_test.dart",
+    "before_normalized": null,
+    "sha256": "2cd0cb484dec35d51b35557984c2f140d323ae7a20dda72ed70eca253857562b",
+    "bytes": 2082
+  },
+  {
+    "path": "test/native_video_offline_playback_test.dart",
+    "before_normalized": null,
+    "sha256": "e47ac204f9a43af0d500ada4c67b9aac92898acf0a574df14bb5259fe4d3f595",
+    "bytes": 5655
+  },
+  {
+    "path": "test/simple_diary_absences_test.dart",
+    "before_normalized": null,
+    "sha256": "e36d5b86a8e2a55fc0efae4016270961c8ca6cead347bae8442c0027f8d4dee0",
+    "bytes": 10078
+  },
+  {
+    "path": "test/team_response_strip_test.dart",
+    "before_normalized": null,
+    "sha256": "6e37536a3c9b43e72241c708fbd8f0d7d446a56bf811298a47f04435b65da0e3",
+    "bytes": 5254
+  },
+  {
+    "path": "test/video_guide_controls_test.dart",
+    "before_normalized": null,
+    "sha256": "2e734804ef37d1818a7d010e264bb2102304a69dc4e2b274405288155692a4e6",
+    "bytes": 8321
+  },
+  {
+    "path": "test/video_guides_test.dart",
+    "before_normalized": null,
+    "sha256": "43503f1c725e15da16111b5ca1fdd1135020a16b572770c11b850e7d66cc60a5",
+    "bytes": 4361
+  },
+  {
+    "path": "test/video_library_return_test.dart",
+    "before_normalized": null,
+    "sha256": "ad3a371186f7a1c0d761043cb560a816ab87ba4641efcece4805a3207dec1136",
+    "bytes": 5298
+  },
+  {
+    "path": "pubspec.yaml",
+    "before_normalized": "8b627fcb1bdb3e6d4aae5258587437d8d2065f0bfb0242e44cf277f4619a34d1",
+    "sha256": "8db97a300e424f77642c6a8d06a0d69eab49b3ae0f8cd91f12d5e3e737425bad",
+    "bytes": 5195
+  },
+  {
+    "path": "pubspec.lock",
+    "before_normalized": "286bbb86ede554cd3423ef0b840e57e89717f12842399ae348d39f1383c87d91",
+    "sha256": "d3aae81cfb5054cc29c8f51d363b4b0a4ddb1806f7c52f3f4eb3d4a7b9d5c8df",
+    "bytes": 32991
+  },
+  {
+    "path": "scripts/release_ios.py",
+    "before_normalized": "293768abfaaf2e587eca17df17e4a66fb231afac89a1f44a5d86600ff36482df",
+    "sha256": "fcac8fb17a45f6d5d7f70dee6c0d2e728627b2c25221ae87d0cfd17bbdd88083",
+    "bytes": 12806
+  },
+  {
+    "path": "scripts/test_release_ios.py",
+    "before_normalized": "94b073f87abdfd145f07e9434ae0a9cabc76cc50afc694d9dc8176b21714a2db",
+    "sha256": "033f25ffef17c62b650a96eaa184bd4cad83b0ef6aef5c6c66ee910bfb81638a",
+    "bytes": 8942
+  },
+  {
+    "path": "docs/releases/1.7.0-39/README.md",
+    "before_normalized": null,
+    "sha256": "7d9964a08d2ebab87c05205b43bc47ed34de902309c17de56b9bd46078feecf2",
+    "bytes": 620
+  },
+  {
+    "path": "docs/releases/1.7.0-39/testflight-notes.txt",
+    "before_normalized": null,
+    "sha256": "8c26ec22f259bfa76d99fd06d1507849022b494671ef19e997971b70decdc3de",
+    "bytes": 1790
+  },
+  {
+    "path": "test/admin_rink_booking_test.dart",
+    "before_normalized": "92ddda121aeea6e65634dbe27075c460d15ec4a16a83e9390a40e35c9260eb25",
+    "sha256": "80ca3e6a2c09c01a6292365faec399559fe640a09ce7fc0f0e10dd1eadbf3f4f"
+  },
+  {
+    "path": "test/member_rink_booking_test.dart",
+    "before_normalized": "0e09ad2d87b963fc908defd09efcc36763ed799f1413394330e135fae0deb039",
+    "sha256": "0551dd26940b4e08e1dfd099897883772e0a619504de65117d3098202efbda6a"
+  },
+  {
+    "path": "test/next_fixture_reminder_test.dart",
+    "before_normalized": "45b503d8c293ba9d81e796b598de048018c9b85008453e691576815de00df16d",
+    "sha256": "e3de0269627c50d9de0aaf822ab8162b5e4b916883e68bf715277b2273b09705"
+  }
+]

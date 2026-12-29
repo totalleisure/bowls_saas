@@ -97,6 +97,10 @@ def verify_ipa(ipa, version, build):
 
 def release(args):
     root = args.project_root.resolve()
+    testflight_only = getattr(args, 'testflight_only', False)
+    testflight_groups = getattr(args, 'testflight_group', None) or []
+    if testflight_only and (args.submit_for_review or not testflight_groups):
+        raise ValueError('TestFlight-only requires an explicit group and cannot submit a public App Store release.')
     version, build, notes = read_release(root, args.notes.resolve())
     beta_notes = notes
     if getattr(args, 'testflight_notes', None):
@@ -174,12 +178,20 @@ def release(args):
     receipt['sha256'] = digest(ipa)
     save('built')
     save('upload_started')
+    beta_options = dict(groups=','.join(testflight_groups), app_version=version,
+                        build_number=build) if testflight_only else {}
     run(fastlane_command('upload_to_testflight', args.api_key.resolve(), ipa=ipa,
-                         skip_waiting_for_build_processing=False, distribute_external=False,
-                         notify_external_testers=False, submit_beta_review=False,
+                         skip_waiting_for_build_processing=False, distribute_external=testflight_only,
+                         notify_external_testers=testflight_only, submit_beta_review=testflight_only,
                          reject_build_waiting_for_review=False, expire_previous_builds=False,
-                         wait_processing_timeout_duration=3600, changelog=beta_notes), output, log, env)
+                         wait_processing_timeout_duration=3600, changelog=beta_notes,
+                         **beta_options), output, log, env)
     save('uploaded_and_processed')
+    if testflight_only:
+        receipt['testflight_groups'] = testflight_groups
+        save('testflight_committee_submitted')
+        print('Committee TestFlight upload/distribution requested. Verify Apple processing/review separately. No public App Store changes made.')
+        return
     metadata = output / 'metadata/en-GB'
     metadata.mkdir(parents=True, exist_ok=True)
     (metadata / 'release_notes.txt').write_text(notes, encoding='utf-8')
@@ -202,6 +214,8 @@ def main():
     parser.add_argument('--project-root', type=Path, default=ROOT)
     parser.add_argument('--notes', type=Path)
     parser.add_argument('--testflight-notes', type=Path)
+    parser.add_argument('--testflight-only', action='store_true')
+    parser.add_argument('--testflight-group', action='append')
     parser.add_argument('--api-key', type=Path, default=KEY)
     parser.add_argument('--submit-for-review', action='store_true')
     parser.add_argument('--validate-only', action='store_true')

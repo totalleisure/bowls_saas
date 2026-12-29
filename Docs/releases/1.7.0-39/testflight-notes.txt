@@ -1,0 +1,11 @@
+Please test Total Leisure Bowls 1.7.0 (39) on iPhone and iPad.
+
+1. Round-robin competitions: configure groups, group sizes and qualifiers; tag entries, retain direct knockout entrants and preview the later draw. Check group fixtures, standings, manual qualification/undo, Not required matches and Finals Weekend dates to be confirmed. Printed group sheets and later knockout draws should be distinct.
+2. Fixture cards: check the compact accepted/declined/pending team strip. Selected Decline is red and Accept is green. External pre-select fixtures must not be labelled Internal. Check fixture-type names, colours and alphabetical choice order.
+3. Diary: calendar size preference, starting-screen choice and Next Match reminder switch should save per account/device. Review personal away dates and the related availability prompts. Check returning from fixture details and normal Diary navigation.
+4. Video Guides: browse the 22 approved guides, play inside the App, download for offline viewing, rotate without losing your place, use compact full-screen controls and return to the same list item after playback. Shared video links should work without sign-in.
+5. Regression: check home/away booking, team selection, invitation replies, scorecards, existing competition result entry/confirmation and correction, notifications and saved Apple login.
+
+The new consolidated Results area and accounts/subscriptions are NOT in this build. Existing competition scoring remains available.
+
+This is a production-connected committee build. Use staging for synthetic results, draws, invitations or other changes that would affect members or send email. Report the device, screen, steps and screenshot for any issue. Public App Store release is on hold; Android and Microsoft builds are also on hold.

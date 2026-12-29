@@ -3,6 +3,8 @@ import argparse
 import contextlib
 import io
 import json
+import os
+import time
 from pathlib import Path
 import plistlib
 import tempfile
@@ -46,7 +48,11 @@ class ReleaseTests(unittest.TestCase):
         if self.fail and self.fail in command:
             raise RuntimeError('Simulated step failure')
         if command[:3] == ['flutter', 'build', 'ipa']:
-            self.ipa(self.root / 'build/ios/ipa/release.ipa')
+            artifact = self.root / 'build/ios/ipa/release.ipa'
+            self.ipa(artifact)
+            # Windows timestamp resolution must not make the simulated fresh build older.
+            fresh = time.time() + 1
+            os.utime(artifact, (fresh, fresh))
 
     def output(self, command, **kwargs):
         if command[:3] == ['git', 'remote', 'get-url']:
@@ -83,6 +89,30 @@ class ReleaseTests(unittest.TestCase):
         self.execute()
         self.assertIn('submit_for_review:true', self.commands[-1])
         self.assertIn('automatic_release:true', self.commands[-1])
+
+    def test_committee_only_never_prepares_or_submits_public_store(self):
+        self.args.testflight_only = True
+        self.args.testflight_group = ['LCPIBC Testing']
+        self.execute()
+        actions = [c for c in self.commands if c[:3] == ['bundle', 'exec', 'fastlane']]
+        self.assertEqual(len(actions), 1)
+        self.assertIn('upload_to_testflight', actions[0])
+        for option in ['groups:LCPIBC Testing', 'app_version:1.6.9', 'build_number:35',
+                       'distribute_external:true', 'submit_beta_review:true', 'notify_external_testers:true']:
+            self.assertIn(option, actions[0])
+        receipt = json.loads((self.root / 'tmp/releases/ios/1.6.9-35/receipt.json').read_text())
+        self.assertEqual(receipt['state'], 'testflight_committee_submitted')
+        self.assertFalse((self.root / 'tmp/releases/ios/1.6.9-35/metadata').exists())
+
+    def test_committee_only_requires_group_and_rejects_public_submission(self):
+        self.args.testflight_only = True
+        with self.assertRaises(ValueError):
+            self.execute()
+        self.args.testflight_group = ['LCPIBC Testing']
+        self.args.submit_for_review = True
+        with self.assertRaises(ValueError):
+            self.execute()
+        self.assertEqual(self.commands, [])
 
     def test_separate_committee_notes_do_not_replace_store_notes(self):
         beta = self.base / 'committee.txt'

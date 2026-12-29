@@ -14,6 +14,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FakeBookingRepository extends MemberBookingRepository {
+  @override
+  Future<bool> confirmAway(
+    BuildContext context,
+    DateTime start,
+    DateTime end,
+  ) async => true;
   FakeBookingRepository() : super(Supabase.instance.client);
   bool conflict = false, full = false;
   int defaultMinutes = 150;

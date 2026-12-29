@@ -198,6 +198,8 @@ void main() {
               'total_rinks': 6,
             },
           );
+        } else if (path.endsWith('/check_my_diary_booking')) {
+          data = {'dates': [], 'token': 'no-away-dates'};
         } else if (path.endsWith('/create_fixture_with_booking_policy')) {
           saved = jsonDecode(r.body) as Map<String, dynamic>;
           // Stop after the real form's save payload; no communication or database writes.
