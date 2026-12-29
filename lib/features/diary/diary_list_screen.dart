@@ -564,300 +564,315 @@ class _DiaryListScreenState extends State<DiaryListScreen>
     final after = _datedCards(visible.where((e) => !_beforeAnchor(e)).toList());
     final hidden = _entries.length - visible.length;
     final teamIds = _teams.map((e) => e['id'].toString()).toSet();
-    return ClubPageBackground(child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Diary · List'),
-        actions: [
-          IconButton(
-            tooltip: 'Choose date',
-            onPressed: _busy ? null : _pickDate,
-            icon: const Icon(Icons.calendar_today),
-          ),
-          IconButton(
-            tooltip: 'Refresh diary',
-            onPressed: _busy ? null : (_ready ? _reload : _initialise),
-            icon: const Icon(Icons.refresh),
-          ),
-          NextFixtureReminderButton(
-            clubId: widget.clubId,
-            clubName: widget.clubName,
-            showOnOpen: widget.showNextMatchOnOpen && !_shownEntryReminder,
-            onAutomaticOpen: () => _shownEntryReminder = true,
-          ),
-          ClubOptionsButton(
-            currentView: ClubMenuView.list,
-            clubId: widget.clubId,
-            clubName: widget.clubName,
-            onRefresh: _reload,
-          ),
-        ],
-        bottom: DiaryViewBar(
-          selected: DiaryView.list,
-          clubId: widget.clubId,
-          clubName: widget.clubName,
-          date: _anchor,
-        ),
-      ),
-      floatingActionButton: _awayFromToday
-          ? FloatingActionButton.extended(
-              onPressed: _busy ? null : () => _goTo(_today),
-              icon: const Icon(Icons.today),
-              label: const Text('Today'),
-            )
-          : null,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.clubName,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  TextField(
-                    controller: _search,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: 'Search events, fixtures or opponents',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchText.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              icon: const Icon(Icons.close),
-                              onPressed: () {
-                                _search.clear();
-                                setState(() => _searchText = '');
-                              },
-                            ),
-                    ),
-                    onChanged: (value) => setState(() => _searchText = value),
-                  ),
-                  Wrap(
-                    spacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      TextButton.icon(
-                        onPressed: _busy || _findingNext ? null : _nextMatch,
-                        icon: const Icon(Icons.skip_next),
-                        label: Text(
-                          _findingNext ? 'Finding match…' : 'Next match',
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: !_ready || _busy ? null : _filters,
-                        icon: const Icon(Icons.filter_list),
-                        label: Text(
-                          _filter.isFiltered
-                              ? 'Filters active'
-                              : 'All activity',
-                        ),
-                      ),
-                      FilterChip(
-                        avatar: const Icon(Icons.person, size: 18),
-                        label: const Text('My involvement'),
-                        selected: _filter.myInvolvementOnly,
-                        onSelected: !_ready || _busy
-                            ? null
-                            : (selected) => _saveFilter(
-                                _filter.copyWith(myInvolvementOnly: selected),
-                              ),
-                      ),
-                      DropdownButton<String>(
-                        value: _filter.location,
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'all',
-                            child: Text('Home & away'),
-                          ),
-                          DropdownMenuItem(value: 'home', child: Text('Home')),
-                          DropdownMenuItem(value: 'away', child: Text('Away')),
-                        ],
-                        onChanged: !_ready || _busy
-                            ? null
-                            : (v) => _saveFilter(_filter.copyWith(location: v)),
-                      ),
-                      DropdownButton<String>(
-                        value: _filter.team,
-                        items: [
-                          const DropdownMenuItem(
-                            value: 'all',
-                            child: Text('All teams'),
-                          ),
-                          const DropdownMenuItem(
-                            value: 'unassigned',
-                            child: Text('No team'),
-                          ),
-                          if (_filter.team != 'all' &&
-                              _filter.team != 'unassigned' &&
-                              !teamIds.contains(_filter.team))
-                            DropdownMenuItem(
-                              value: _filter.team,
-                              child: const Text('Previously selected team'),
-                            ),
-                          for (final team in _teams)
-                            DropdownMenuItem(
-                              value: team['id'].toString(),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 180,
-                                ),
-                                child: Text(
-                                  team['name']?.toString() ?? 'Team',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                        ],
-                        onChanged: !_ready || _busy
-                            ? null
-                            : (v) => _saveFilter(_filter.copyWith(team: v)),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        'Showing ${visible.length} of ${_entries.length} diary entries · $hidden filtered out',
-                      ),
-                      if (_narrowed)
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFB3261E),
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _busy
-                              ? null
-                              : () {
-                                  _search.clear();
-                                  setState(() => _searchText = '');
-                                  _saveFilter(const DiaryListFilter());
-                                },
-                          child: const Text('Clear filters'),
-                        ),
-                    ],
-                  ),
-                  Text(
-                    'Loaded dates: ${DateFormat('d MMM yyyy').format(_from)} – ${DateFormat('d MMM yyyy').format(_until.subtract(const Duration(days: 1)))}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if (_involvementError != null)
-                    Text(
-                      _involvementError!,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  if (_preferenceError != null)
-                    Text(
-                      _preferenceError!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                ],
-              ),
+    return ClubPageBackground(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Diary · List'),
+          actions: [
+            IconButton(
+              tooltip: 'Choose date',
+              onPressed: _busy ? null : _pickDate,
+              icon: const Icon(Icons.calendar_today),
             ),
-            if (_busy) const LinearProgressIndicator(),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  children: [
-                    const Text(
-                      'The diary could not be fully loaded. Please retry.',
-                    ),
-                    Text(_error!, style: Theme.of(context).textTheme.bodySmall),
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : (_ready ? _reload : _initialise),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-            if (!_busy && _error == null && visible.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  _filter.myInvolvementOnly && _involvementError != null
-                      ? 'Your involvement could not be checked. Refresh or turn off My involvement to browse all activity.'
-                      : _narrowed
-                      ? 'No entries match your filters or search in these dates.'
-                      : 'No diary entries in these dates.',
-                ),
-              ),
-            Expanded(
-              child: NotificationListener<ScrollUpdateNotification>(
-                onNotification: (notification) {
-                  // Only extend in response to a user's movement, never an empty-layout loop.
-                  if ((notification.dragDetails != null ||
-                          _scroll.position.userScrollDirection !=
-                              ScrollDirection.idle) &&
-                      !_busy &&
-                      _error == null) {
-                    if (notification.metrics.extentBefore < 160 &&
-                        (notification.scrollDelta ?? 0) < 0) {
-                      _extend(true);
-                    } else if (notification.metrics.extentAfter < 160 &&
-                        (notification.scrollDelta ?? 0) > 0) {
-                      _extend(false);
-                    }
-                  }
-                  return false;
-                },
-                child: CustomScrollView(
-                  controller: _scroll,
-                  center: _pivotKey,
-                  slivers: [
-                    SliverList(
-                      delegate: SliverChildListDelegate([
-                        ...before.reversed,
-                        if (before.isNotEmpty)
-                          Center(
-                            child: TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _extend(true, reveal: true),
-                              child: const Text('Earlier dates'),
-                            ),
-                          ),
-                      ]),
-                    ),
-                    SliverList(
-                      key: _pivotKey,
-                      delegate: SliverChildListDelegate([
-                        if (before.isEmpty)
-                          Center(
-                            child: TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _extend(true, reveal: true),
-                              child: const Text('Earlier dates'),
-                            ),
-                          ),
-                        ...after,
-                        Center(
-                          child: TextButton(
-                            onPressed: _busy ? null : () => _extend(false),
-                            child: const Text('Later dates'),
-                          ),
-                        ),
-                        const SizedBox(height: 80),
-                      ]),
-                    ),
-                  ],
-                ),
-              ),
+            IconButton(
+              tooltip: 'Refresh diary',
+              onPressed: _busy ? null : (_ready ? _reload : _initialise),
+              icon: const Icon(Icons.refresh),
+            ),
+            NextFixtureReminderButton(
+              clubId: widget.clubId,
+              clubName: widget.clubName,
+              showOnOpen: widget.showNextMatchOnOpen && !_shownEntryReminder,
+              onAutomaticOpen: () => _shownEntryReminder = true,
+            ),
+            ClubOptionsButton(
+              currentView: ClubMenuView.list,
+              clubId: widget.clubId,
+              clubName: widget.clubName,
+              onRefresh: _reload,
             ),
           ],
+          bottom: DiaryViewBar(
+            selected: DiaryView.list,
+            clubId: widget.clubId,
+            clubName: widget.clubName,
+            date: _anchor,
+          ),
+        ),
+        floatingActionButton: _awayFromToday
+            ? FloatingActionButton.extended(
+                onPressed: _busy ? null : () => _goTo(_today),
+                icon: const Icon(Icons.today),
+                label: const Text('Today'),
+              )
+            : null,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.clubName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    TextField(
+                      controller: _search,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Search events, fixtures or opponents',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchText.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  _search.clear();
+                                  setState(() => _searchText = '');
+                                },
+                              ),
+                      ),
+                      onChanged: (value) => setState(() => _searchText = value),
+                    ),
+                    Wrap(
+                      spacing: 12,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _busy || _findingNext ? null : _nextMatch,
+                          icon: const Icon(Icons.skip_next),
+                          label: Text(
+                            _findingNext ? 'Finding match…' : 'Next match',
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: !_ready || _busy ? null : _filters,
+                          icon: const Icon(Icons.filter_list),
+                          label: Text(
+                            _filter.isFiltered
+                                ? 'Filters active'
+                                : 'All activity',
+                          ),
+                        ),
+                        FilterChip(
+                          avatar: const Icon(Icons.person, size: 18),
+                          label: const Text('My involvement'),
+                          selected: _filter.myInvolvementOnly,
+                          onSelected: !_ready || _busy
+                              ? null
+                              : (selected) => _saveFilter(
+                                  _filter.copyWith(myInvolvementOnly: selected),
+                                ),
+                        ),
+                        DropdownButton<String>(
+                          value: _filter.location,
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'all',
+                              child: Text('Home & away'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'home',
+                              child: Text('Home'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'away',
+                              child: Text('Away'),
+                            ),
+                          ],
+                          onChanged: !_ready || _busy
+                              ? null
+                              : (v) =>
+                                    _saveFilter(_filter.copyWith(location: v)),
+                        ),
+                        DropdownButton<String>(
+                          value: _filter.team,
+                          items: [
+                            const DropdownMenuItem(
+                              value: 'all',
+                              child: Text('All teams'),
+                            ),
+                            const DropdownMenuItem(
+                              value: 'unassigned',
+                              child: Text('No team'),
+                            ),
+                            if (_filter.team != 'all' &&
+                                _filter.team != 'unassigned' &&
+                                !teamIds.contains(_filter.team))
+                              DropdownMenuItem(
+                                value: _filter.team,
+                                child: const Text('Previously selected team'),
+                              ),
+                            for (final team in _teams)
+                              DropdownMenuItem(
+                                value: team['id'].toString(),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 180,
+                                  ),
+                                  child: Text(
+                                    team['name']?.toString() ?? 'Team',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                          ],
+                          onChanged: !_ready || _busy
+                              ? null
+                              : (v) => _saveFilter(_filter.copyWith(team: v)),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Showing ${visible.length} of ${_entries.length} diary entries · $hidden filtered out',
+                        ),
+                        if (_narrowed)
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFB3261E),
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: _busy
+                                ? null
+                                : () {
+                                    _search.clear();
+                                    setState(() => _searchText = '');
+                                    _saveFilter(const DiaryListFilter());
+                                  },
+                            child: const Text('Clear filters'),
+                          ),
+                      ],
+                    ),
+                    Text(
+                      'Loaded dates: ${DateFormat('d MMM yyyy').format(_from)} – ${DateFormat('d MMM yyyy').format(_until.subtract(const Duration(days: 1)))}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (_involvementError != null)
+                      Text(
+                        _involvementError!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (_preferenceError != null)
+                      Text(
+                        _preferenceError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (_busy) const LinearProgressIndicator(),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'The diary could not be fully loaded. Please retry.',
+                      ),
+                      Text(
+                        _error!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : (_ready ? _reload : _initialise),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!_busy && _error == null && visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _filter.myInvolvementOnly && _involvementError != null
+                        ? 'Your involvement could not be checked. Refresh or turn off My involvement to browse all activity.'
+                        : _narrowed
+                        ? 'No entries match your filters or search in these dates.'
+                        : 'No diary entries in these dates.',
+                  ),
+                ),
+              Expanded(
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (notification) {
+                    // Only extend in response to a user's movement, never an empty-layout loop.
+                    if ((notification.dragDetails != null ||
+                            _scroll.position.userScrollDirection !=
+                                ScrollDirection.idle) &&
+                        !_busy &&
+                        _error == null) {
+                      if (notification.metrics.extentBefore < 160 &&
+                          (notification.scrollDelta ?? 0) < 0) {
+                        _extend(true);
+                      } else if (notification.metrics.extentAfter < 160 &&
+                          (notification.scrollDelta ?? 0) > 0) {
+                        _extend(false);
+                      }
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    controller: _scroll,
+                    center: _pivotKey,
+                    slivers: [
+                      SliverList(
+                        delegate: SliverChildListDelegate([
+                          ...before.reversed,
+                          if (before.isNotEmpty)
+                            Center(
+                              child: TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _extend(true, reveal: true),
+                                child: const Text('Earlier dates'),
+                              ),
+                            ),
+                        ]),
+                      ),
+                      SliverList(
+                        key: _pivotKey,
+                        delegate: SliverChildListDelegate([
+                          if (before.isEmpty)
+                            Center(
+                              child: TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _extend(true, reveal: true),
+                                child: const Text('Earlier dates'),
+                              ),
+                            ),
+                          ...after,
+                          Center(
+                            child: TextButton(
+                              onPressed: _busy ? null : () => _extend(false),
+                              child: const Text('Later dates'),
+                            ),
+                          ),
+                          const SizedBox(height: 80),
+                        ]),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ));
+    );
   }
 }
 
@@ -931,91 +946,103 @@ class DiaryEntryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                width: 54,
-                child: Text(
-                  DateFormat('HH:mm').format(start),
-                  style: TextStyle(
-                    color: foreground,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isCancelled)
-                      Text(
-                        'Cancelled',
-                        style: TextStyle(
-                          color: foreground,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    Text(
-                      title,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 54,
+                    child: Text(
+                      DateFormat('HH:mm').format(start),
                       style: TextStyle(
                         color: foreground,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if ((entry['_involvement'] as List? ?? []).isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 2),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            for (final label in entry['_involvement'] as List)
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: foreground),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  child: Text(
-                                    label.toString(),
-                                    style: TextStyle(
-                                      color: foreground,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isCancelled)
+                          Text(
+                            'Cancelled',
+                            style: TextStyle(
+                              color: foreground,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if ((entry['_involvement'] as List? ?? []).isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, bottom: 2),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                for (final label
+                                    in entry['_involvement'] as List)
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: foreground),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      child: Text(
+                                        label.toString(),
+                                        style: TextStyle(
+                                          color: foreground,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (details.isNotEmpty)
-                      Text(
-                        details.join(' · '),
-                        style: TextStyle(color: foreground),
-                      ),
-                  ],
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (involvement.isNotEmpty) ...[
-                    Tooltip(
-                      message: 'Your involvement: ${involvement.join(', ')}',
-                      child: Icon(Icons.person, color: foreground, size: 22),
+                              ],
+                            ),
+                          ),
+                        if (details.isNotEmpty)
+                          Text(
+                            details.join(' · '),
+                            style: TextStyle(color: foreground),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                  ],
-                  Icon(Icons.chevron_right, color: foreground),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (involvement.isNotEmpty) ...[
+                        Tooltip(
+                          message:
+                              'Your involvement: ${involvement.join(', ')}',
+                          child: Icon(
+                            Icons.person,
+                            color: foreground,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      Icon(Icons.chevron_right, color: foreground),
+                    ],
+                  ),
                 ],
               ),
+              TeamResponseStrip(responses: fixtureTeamResponses(entry)),
             ],
           ),
         ),

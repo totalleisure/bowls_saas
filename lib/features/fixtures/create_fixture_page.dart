@@ -1,5 +1,7 @@
 import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
+import '../diary/absences/diary_away.dart';
 import 'member_fixture_workflow.dart';
+import 'fixture_heading.dart';
 import 'fixture_type_booking_policy.dart';
 import 'widgets/fixture_time_picker.dart';
 import 'package:flutter/material.dart';
@@ -424,11 +426,12 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
                 return ListTile(
                   title: Text(dateText),
                   subtitle: Text(
-                    _isEventStyleFixture
-                        ? 'Club event'
-                        : opponentName == null
-                        ? 'Internal fixture'
-                        : '${d.isHome ? 'Home' : 'Away'} against $opponentName',
+                    repeatFixtureHeading(
+                      isEvent: _isEventStyleFixture,
+                      isInternal: _selectedFixtureType?['is_internal'] == true,
+                      isHome: d.isHome,
+                      opponent: opponentName,
+                    ),
                   ),
                 );
               }).toList(),
@@ -590,6 +593,13 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
       home: isHome,
     );
     if (ruleError != null) throw Exception(ruleError);
+    if (!await confirmAwayBooking(
+      context,
+      _client,
+      clubTimeToUtc(startAtLocal),
+      clubTimeToUtc(endAtLocal),
+    ))
+      throw DiaryBookingCancelled();
     final result = await _client.rpc(
       'create_fixture_with_booking_policy',
       params: {
@@ -2243,8 +2253,12 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
     return vals;
   }
 
-  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
-    MediaQuery.sizeOf(context), branding: 2, auth: false);
+  String _backgroundImageForWidth(BuildContext context) =>
+      builtinBackgroundForSize(
+        MediaQuery.sizeOf(context),
+        branding: 2,
+        auth: false,
+      );
 
   bool get _canEditAdminFixtureDetails =>
       _isSuperuser || _isClubAdmin || _isSelector || _isFixtureCreator;
@@ -4966,7 +4980,10 @@ class _CreateFixturePageState extends State<CreateFixturePage> {
               child: Opacity(
                 opacity: 0.16,
                 child: Image(
-              image: appBackgroundProvider(context, _backgroundImageForWidth(context)),
+                  image: appBackgroundProvider(
+                    context,
+                    _backgroundImageForWidth(context),
+                  ),
                   fit: BoxFit.cover,
                 ),
               ),

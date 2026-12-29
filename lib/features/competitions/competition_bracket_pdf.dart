@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'competition_repository.dart';
+import 'group_stage.dart';
 
 enum CompetitionPrintLayout { readableA4, wholeA3, compactA4 }
 
@@ -24,6 +25,8 @@ PdfPageFormat competitionPageFormat(
 String competitionRoundDeadline(CompetitionRow round) {
   final date = DateTime.tryParse('${round['play_by']}');
   if (date != null) return 'Play by ${DateFormat('d MMM yyyy').format(date)}';
+  if (round['print_schedule'] is String)
+    return round['print_schedule'] as String;
   final note = (round['rule_overrides'] as Map?)?['rules']?.toString().trim();
   if (note == null || note.isEmpty) return 'Play-by date not set';
   final prefix = '${round['name']}: ';
@@ -127,6 +130,40 @@ String competitionMatchCode(CompetitionData data, CompetitionRow match) {
   return '$prefix${match['match_number']}';
 }
 
+/// Reuse the ordinary draw renderer without letting group windows affect the
+/// knockout columns, match references or page splitting.
+CompetitionData competitionKnockoutPrintData(CompetitionData data) {
+  final rounds = data.orderedRounds.where((r) => r['stage'] == 'knockout').map((
+    r,
+  ) {
+    final matches = data.matchesForRound(r['id'].toString());
+    final planned = matches
+        .map((m) => m['planned_date'])
+        .whereType<String>()
+        .toSet();
+    final labels = matches
+        .map((m) => m['scheduling_label'])
+        .whereType<String>()
+        .toSet();
+    return <String, dynamic>{
+      ...r,
+      if (r['play_by'] == null && (planned.length == 1 || labels.length == 1))
+        'print_schedule': planned.length == 1
+            ? 'Planned: ${planned.single} (not booked)'
+            : labels.single,
+    };
+  }).toList();
+  final ids = rounds.map((r) => r['id']).toSet();
+  return CompetitionData(
+    {...data.competition, 'structure': 'knockout'},
+    data.entries,
+    rounds,
+    data.matches.where((m) => ids.contains(m['round_id'])).toList(),
+    data.enteredMemberIds,
+    data.qualifiers,
+  );
+}
+
 Future<Uint8List> buildCompetitionDrawPdf(
   CompetitionData data, {
   CompetitionPrintLayout layout = CompetitionPrintLayout.readableA4,
@@ -141,6 +178,111 @@ Future<Uint8List> buildCompetitionDrawPdf(
     theme: await _fontTheme(),
     title: '${data.competition['name']} — competition draw',
   );
+  if (isGroupCompetition(data)) {
+    final groupData = data;
+    final config = GroupStageSettings.from(
+      groupData.competition['settings'] as Map,
+    ).forEntryCount(groupData.entries.length);
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: pageFormat ?? competitionPageFormat(layout, orientation),
+        build: (_) => [
+          pw.Header(
+            level: 0,
+            text: '${groupData.competition['name']} — groups and knockout',
+          ),
+          pw.Text(
+            '${groupData.competition['season']} · ${groupData.competition['status']}\n${config.summary.replaceAll('→', 'to')}',
+          ),
+          pw.Text(
+            'Ranking: total shots scored, then ends won. Only confirmed results count. Qualifiers are confirmed manually.',
+          ),
+          for (var g = 1; g <= config.groups; g++) ...[
+            pw.Header(level: 1, text: competitionGroupName(g)),
+            pw.TableHelper.fromTextArray(
+              headers: [
+                'Entry',
+                'Played',
+                'Shots for',
+                'Against',
+                'Ends won',
+                'Qualification',
+              ],
+              data:
+                  ([
+                    for (final e in groupData.entries.where(
+                      (e) => e['group_number'] == g,
+                    ))
+                      (() {
+                        final games = groupData.matches
+                            .where(
+                              (m) =>
+                                  m['group_number'] == g &&
+                                  m['status'] == 'completed' &&
+                                  [
+                                    m['side_a_entry_id'],
+                                    m['side_b_entry_id'],
+                                  ].contains(e['id']),
+                            )
+                            .toList();
+                        int sum(String a, String b) => games.fold(
+                          0,
+                          (total, m) =>
+                              total +
+                              ((m[m['side_a_entry_id'] == e['id'] ? a : b]
+                                          as num?)
+                                      ?.toInt() ??
+                                  0),
+                        );
+                        final q = groupData.qualifiers
+                            .where((q) => q['entry_id'] == e['id'])
+                            .firstOrNull;
+                        return [
+                          e['name'],
+                          games.length,
+                          sum('score_a', 'score_b'),
+                          sum('score_b', 'score_a'),
+                          sum('ends_a', 'ends_b'),
+                          q == null
+                              ? 'Not confirmed'
+                              : 'Qualifier ${q['position']}',
+                        ];
+                      })(),
+                  ]..sort((a, b) {
+                    final shots = (b[2] as int).compareTo(a[2] as int);
+                    return shots != 0
+                        ? shots
+                        : (b[4] as int).compareTo(a[4] as int);
+                  })),
+            ),
+          ],
+          if (config.directEntries > 0) ...[
+            pw.Header(level: 1, text: 'Direct to knockout'),
+            for (final e in groupData.orderedEntries.where(
+              (e) => e['group_number'] == null,
+            ))
+              pw.Text(groupData.entrant(e['id'].toString())),
+          ],
+          for (final r in groupData.orderedRounds.where(
+            (r) => r['stage'] == 'group',
+          )) ...[
+            pw.Header(level: 1, text: '${r['name']}'),
+            pw.Text('Play-by deadline: ${r['play_by'] ?? 'not set'}'),
+            for (final m in groupData.matchesForRound(r['id'].toString()))
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(vertical: 5),
+                child: pw.Text(
+                  '${m['group_number'] == null ? '' : '${competitionGroupName(m['group_number'] as int)} · '}${groupData.side(m, 'a')} v ${groupData.side(m, 'b')}\n${m['status'] == 'bye' ? 'Bye — no played match' : groupData.status(m)}${m['score_a'] == null ? '' : ' · Shots ${m['score_a']}–${m['score_b']}'}${m['ends_a'] == null ? '' : ' · Ends ${m['ends_a']}–${m['ends_b']}'}${m['scheduling_label'] == null ? '' : '\n${m['scheduling_label']}'}${m['planned_date'] == null ? '' : ' · Planned ${m['planned_date']} (not booked)'}',
+                ),
+              ),
+          ],
+          if (printRules) pw.Text(competitionPrintRules(data)),
+        ],
+      ),
+    );
+    data = competitionKnockoutPrintData(groupData);
+    if (data.rounds.isEmpty) return pdf.save();
+  }
   final background = printBackground
       ? pw.MemoryImage(
           (await rootBundle.load(
@@ -567,10 +709,20 @@ String competitionPrintedSide(
     final score = match['score_$side'];
     return '$name${includeScore && score != null ? '  ($score)' : ''}';
   }
-  if (blankWinnerLabels || match['side_${side}_kind'] == 'bye') return '';
+  if (match['side_${side}_kind'] == 'bye') return '';
+  if (match['side_${side}_group'] is num) return data.side(match, side);
   final source = data.matches
       .where((m) => m['id'] == match['side_${side}_source_id'])
       .firstOrNull;
+  if (source != null && source['status'] == 'bye') {
+    return competitionPrintedSide(
+      data,
+      source,
+      source['side_a_kind'] == 'bye' ? 'b' : 'a',
+      blankWinnerLabels: blankWinnerLabels,
+    );
+  }
+  if (blankWinnerLabels) return '';
   return source == null
       ? 'Awaiting entrant'
       : 'Winner of ${competitionMatchCode(data, source)}';

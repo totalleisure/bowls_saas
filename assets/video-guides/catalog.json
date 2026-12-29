@@ -1,0 +1,471 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "id": "guide-01",
+      "number": 1,
+      "title": "Introduction to the Total Leisure Bowls App",
+      "description": "An overview of the App and the main ways to find your activities.",
+      "category": "Getting started",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-01-landscape-295c755ec7e9.mp4",
+          "bytes": 12737698,
+          "seconds": 272.734,
+          "poster_path": "member-library/guide-01-landscape-295c755ec7e9.jpg"
+        },
+        "portrait": {
+          "path": "member-library/guide-01-portrait-f4735c719e27.mp4",
+          "bytes": 15664116,
+          "seconds": 272.734,
+          "poster_path": "member-library/guide-01-portrait-f4735c719e27.jpg"
+        }
+      }
+    },
+    {
+      "id": "guide-02",
+      "number": 2,
+      "title": "Change your starting screen on each device",
+      "description": "Choose your starting screen and turn the next-match reminder on or off.",
+      "category": "Getting started",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-02-landscape-0b0398c02680.mp4",
+          "bytes": 7095192,
+          "seconds": 65.76,
+          "poster_path": "member-library/guide-02-landscape-0b0398c02680.jpg",
+          "caption_path": "member-library/guide-02-landscape-0b0398c02680.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-02-portrait-4a0db36c8f16.mp4",
+          "bytes": 3017176,
+          "seconds": 65.76,
+          "poster_path": "member-library/guide-02-portrait-4a0db36c8f16.jpg",
+          "caption_path": "member-library/guide-02-portrait-4a0db36c8f16.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-03",
+      "number": 3,
+      "title": "Find your way around the Monthly Diary",
+      "description": "Move between days and months, return to Today and open an activity.",
+      "category": "Monthly Diary",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-03-landscape-f7e568edd6e8.mp4",
+          "bytes": 9729216,
+          "seconds": 81.76,
+          "poster_path": "member-library/guide-03-landscape-f7e568edd6e8.jpg",
+          "caption_path": "member-library/guide-03-landscape-f7e568edd6e8.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-03-portrait-b5272deb1ae4.mp4",
+          "bytes": 4941344,
+          "seconds": 81.76,
+          "poster_path": "member-library/guide-03-portrait-b5272deb1ae4.jpg",
+          "caption_path": "member-library/guide-03-portrait-b5272deb1ae4.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-04",
+      "number": 4,
+      "title": "Make your calendar easier to read",
+      "description": "Adjust the calendar size to suit each device.",
+      "category": "Monthly Diary",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-04-landscape-4b3132d1347c.mp4",
+          "bytes": 5916880,
+          "seconds": 46.0,
+          "poster_path": "member-library/guide-04-landscape-4b3132d1347c.jpg",
+          "caption_path": "member-library/guide-04-landscape-4b3132d1347c.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-04-portrait-9fea1e4f33fd.mp4",
+          "bytes": 2538646,
+          "seconds": 46.0,
+          "poster_path": "member-library/guide-04-portrait-9fea1e4f33fd.jpg",
+          "caption_path": "member-library/guide-04-portrait-9fea1e4f33fd.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-05",
+      "number": 5,
+      "title": "How to use the Monthly Diary",
+      "description": "The full walkthrough of the Monthly Diary and activity details. An alternative to the shorter guides above.",
+      "category": "Monthly Diary",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-05-landscape-be9054522f8e.mp4",
+          "bytes": 16690458,
+          "seconds": 362.258,
+          "poster_path": "member-library/guide-05-landscape-be9054522f8e.jpg",
+          "caption_path": "member-library/guide-05-landscape-be9054522f8e.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-05-portrait-c8242fe50483.mp4",
+          "bytes": 19697842,
+          "seconds": 362.258,
+          "poster_path": "member-library/guide-05-portrait-c8242fe50483.jpg",
+          "caption_path": "member-library/guide-05-portrait-c8242fe50483.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-06",
+      "number": 6,
+      "title": "Find an activity in the Diary List",
+      "description": "Search for an activity, check dates and clear your search.",
+      "category": "Diary List",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-06-landscape-fca015e1e209.mp4",
+          "bytes": 6781876,
+          "seconds": 52.88,
+          "poster_path": "member-library/guide-06-landscape-fca015e1e209.jpg",
+          "caption_path": "member-library/guide-06-landscape-fca015e1e209.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-06-portrait-c4e2706ff76a.mp4",
+          "bytes": 2717411,
+          "seconds": 52.88,
+          "poster_path": "member-library/guide-06-portrait-c4e2706ff76a.jpg",
+          "caption_path": "member-library/guide-06-portrait-c4e2706ff76a.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-07",
+      "number": 7,
+      "title": "Show only the activities that interest you",
+      "description": "Choose and save activity filters, then restore the full list.",
+      "category": "Diary List",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-07-landscape-720e1888207b.mp4",
+          "bytes": 8471555,
+          "seconds": 64.6,
+          "poster_path": "member-library/guide-07-landscape-720e1888207b.jpg",
+          "caption_path": "member-library/guide-07-landscape-720e1888207b.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-07-portrait-31cbd4ac28bd.mp4",
+          "bytes": 3371608,
+          "seconds": 64.6,
+          "poster_path": "member-library/guide-07-portrait-31cbd4ac28bd.jpg",
+          "caption_path": "member-library/guide-07-portrait-31cbd4ac28bd.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-08",
+      "number": 8,
+      "title": "See the activities you’re involved in",
+      "description": "Use My involvement to focus on your own activities.",
+      "category": "Diary List",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-08-landscape-146855ef4f6a.mp4",
+          "bytes": 3296953,
+          "seconds": 27.0,
+          "poster_path": "member-library/guide-08-landscape-146855ef4f6a.jpg",
+          "caption_path": "member-library/guide-08-landscape-146855ef4f6a.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-08-portrait-16d2d4a812ec.mp4",
+          "bytes": 1390083,
+          "seconds": 27.0,
+          "poster_path": "member-library/guide-08-portrait-16d2d4a812ec.jpg",
+          "caption_path": "member-library/guide-08-portrait-16d2d4a812ec.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-09",
+      "number": 9,
+      "title": "How to use the Diary List",
+      "description": "The complete guide to browsing, searching and filtering. An alternative to the shorter guides above.",
+      "category": "Diary List",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-09-landscape-e9013a4105b2.mp4",
+          "bytes": 21509737,
+          "seconds": 477.7352916666667,
+          "poster_path": "member-library/guide-09-landscape-e9013a4105b2.jpg",
+          "caption_path": "member-library/guide-09-landscape-e9013a4105b2.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-09-portrait-d8315198b028.mp4",
+          "bytes": 13168847,
+          "seconds": 477.7352916666667,
+          "poster_path": "member-library/guide-09-portrait-d8315198b028.jpg",
+          "caption_path": "member-library/guide-09-portrait-d8315198b028.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-10",
+      "number": 10,
+      "title": "How to use the Dashboard",
+      "description": "The full guide to competition matches, invitations, availability and upcoming commitments.",
+      "category": "Dashboard",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-10-landscape-96722eb885a7.mp4",
+          "bytes": 36249910,
+          "seconds": 836.8,
+          "poster_path": "member-library/guide-10-landscape-96722eb885a7.jpg",
+          "caption_path": "member-library/guide-10-landscape-96722eb885a7.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-10-portrait-b8776dcb54f3.mp4",
+          "bytes": 23460763,
+          "seconds": 836.8,
+          "poster_path": "member-library/guide-10-portrait-b8776dcb54f3.jpg",
+          "caption_path": "member-library/guide-10-portrait-b8776dcb54f3.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-11",
+      "number": 11,
+      "title": "Check a day’s rink availability",
+      "description": "Read existing bookings and identify gaps that may be available.",
+      "category": "Rink bookings",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-11-landscape-3206fbe90d2c.mp4",
+          "bytes": 6330285,
+          "seconds": 47.4,
+          "poster_path": "member-library/guide-11-landscape-3206fbe90d2c.jpg",
+          "caption_path": "member-library/guide-11-landscape-3206fbe90d2c.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-11-portrait-d3b7781987a0.mp4",
+          "bytes": 2302020,
+          "seconds": 47.4,
+          "poster_path": "member-library/guide-11-portrait-d3b7781987a0.jpg",
+          "caption_path": "member-library/guide-11-portrait-d3b7781987a0.vtt"
+        }
+      }
+    },
+    {
+      "id": "book-a-rink",
+      "number": 12,
+      "title": "Find and book a rink",
+      "description": "The complete booking guide, including duration, opponent and marker options.",
+      "category": "Rink bookings",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-12-landscape-3e39612cbc49.mp4",
+          "bytes": 21745691,
+          "seconds": 441.2083333333333,
+          "poster_path": "member-library/guide-12-landscape-3e39612cbc49.jpg",
+          "caption_path": "member-library/guide-12-landscape-3e39612cbc49.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-13",
+      "number": 13,
+      "title": "Tell your captain whether you’re available",
+      "description": "Reply to an RSVP availability request before the captain selects the team.",
+      "category": "Team matches — follow this order",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-13-landscape-d63d4cdaf9cd.mp4",
+          "bytes": 7630630,
+          "seconds": 81.48,
+          "poster_path": "member-library/guide-13-landscape-d63d4cdaf9cd.jpg",
+          "caption_path": "member-library/guide-13-landscape-d63d4cdaf9cd.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-13-portrait-0a477b2d4f06.mp4",
+          "bytes": 3980146,
+          "seconds": 81.48,
+          "poster_path": "member-library/guide-13-portrait-0a477b2d4f06.jpg",
+          "caption_path": "member-library/guide-13-portrait-0a477b2d4f06.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-14",
+      "number": 14,
+      "title": "Accept or decline a team invitation",
+      "description": "Respond after selection, check View Team and return to the Dashboard.",
+      "category": "Team matches — follow this order",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-14-landscape-27dcc80531c1.mp4",
+          "bytes": 12026272,
+          "seconds": 117.32,
+          "poster_path": "member-library/guide-14-landscape-27dcc80531c1.jpg",
+          "caption_path": "member-library/guide-14-landscape-27dcc80531c1.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-14-portrait-58af2ecf6edf.mp4",
+          "bytes": 5925484,
+          "seconds": 117.32,
+          "poster_path": "member-library/guide-14-portrait-58af2ecf6edf.jpg",
+          "caption_path": "member-library/guide-14-portrait-58af2ecf6edf.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-15",
+      "number": 15,
+      "title": "Reply to a team invitation by email",
+      "description": "An alternative to replying in the App: read the email, send your response and check it is recorded. You do not need to reply twice.",
+      "category": "Team matches — follow this order",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-15-landscape-cb119a157333.mp4",
+          "bytes": 6411894,
+          "seconds": 62.92,
+          "poster_path": "member-library/guide-15-landscape-cb119a157333.jpg",
+          "caption_path": "member-library/guide-15-landscape-cb119a157333.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-15-portrait-e8c4ad0d2912.mp4",
+          "bytes": 2978441,
+          "seconds": 62.92,
+          "poster_path": "member-library/guide-15-portrait-e8c4ad0d2912.jpg",
+          "caption_path": "member-library/guide-15-portrait-e8c4ad0d2912.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-16",
+      "number": 16,
+      "title": "Check your team position",
+      "description": "Use View Team to see your playing position or reserve place and your teammates.",
+      "category": "Team matches — follow this order",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-16-landscape-73262aba49e0.mp4",
+          "bytes": 4693629,
+          "seconds": 53.72,
+          "poster_path": "member-library/guide-16-landscape-73262aba49e0.jpg",
+          "caption_path": "member-library/guide-16-landscape-73262aba49e0.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-16-portrait-7c3887c3d07e.mp4",
+          "bytes": 2426178,
+          "seconds": 53.72,
+          "poster_path": "member-library/guide-16-portrait-7c3887c3d07e.jpg",
+          "caption_path": "member-library/guide-16-portrait-7c3887c3d07e.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-17",
+      "number": 17,
+      "title": "Check the details of an upcoming match",
+      "description": "Check the date, time, venue, arrangements and your recorded response.",
+      "category": "Team matches — follow this order",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-17-landscape-ce7e703f9546.mp4",
+          "bytes": 3530752,
+          "seconds": 40.56,
+          "poster_path": "member-library/guide-17-landscape-ce7e703f9546.jpg",
+          "caption_path": "member-library/guide-17-landscape-ce7e703f9546.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-17-portrait-8800ec9dc1a0.mp4",
+          "bytes": 2386039,
+          "seconds": 40.56,
+          "poster_path": "member-library/guide-17-portrait-8800ec9dc1a0.jpg",
+          "caption_path": "member-library/guide-17-portrait-8800ec9dc1a0.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-18",
+      "number": 18,
+      "title": "Arrange your competition match",
+      "description": "Find your draw, check the opponent and deadline, and open Book a rink. The final booking steps are not demonstrated.",
+      "category": "Competitions",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-18-landscape-f14805117507.mp4",
+          "bytes": 7676716,
+          "seconds": 81.52,
+          "poster_path": "member-library/guide-18-landscape-f14805117507.jpg",
+          "caption_path": "member-library/guide-18-landscape-f14805117507.vtt"
+        },
+        "portrait": {
+          "path": "member-library/guide-18-portrait-3e1b3ca89389.mp4",
+          "bytes": 4087679,
+          "seconds": 81.52,
+          "poster_path": "member-library/guide-18-portrait-3e1b3ca89389.jpg",
+          "caption_path": "member-library/guide-18-portrait-3e1b3ca89389.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-19",
+      "number": 19,
+      "title": "Meet Total Leisure Bowls",
+      "description": "A short introduction to the service and its purpose.",
+      "category": "Optional overviews",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-19-landscape-8edc87f4bb10.mp4",
+          "bytes": 5010603,
+          "seconds": 69.24,
+          "poster_path": "member-library/guide-19-landscape-8edc87f4bb10.jpg",
+          "caption_path": "member-library/guide-19-landscape-8edc87f4bb10.vtt"
+        }
+      }
+    },
+    {
+      "id": "guide-20",
+      "number": 20,
+      "title": "What does it do for our members?",
+      "description": "A brief overview of the benefits and features for members.",
+      "category": "Optional overviews",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-20-landscape-0429e3140b4e.mp4",
+          "bytes": 14421392,
+          "seconds": 68.459,
+          "poster_path": "member-library/guide-20-landscape-0429e3140b4e.jpg"
+        }
+      }
+    },
+    {
+      "id": "guide-21",
+      "number": 21,
+      "title": "Make the captain’s job easier",
+      "description": "An overview of how the Dashboard helps with captain and team responsibilities.",
+      "category": "Optional overviews",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-21-landscape-15af74a08cd0.mp4",
+          "bytes": 17121499,
+          "seconds": 101.099,
+          "poster_path": "member-library/guide-21-landscape-15af74a08cd0.jpg"
+        }
+      }
+    },
+    {
+      "id": "guide-22",
+      "number": 22,
+      "title": "Make running your club easier",
+      "description": "A general overview of club communications and organisation; optional background viewing.",
+      "category": "Optional overviews",
+      "formats": {
+        "landscape": {
+          "path": "member-library/guide-22-landscape-3fa12d0a8178.mp4",
+          "bytes": 7484598,
+          "seconds": 65.6,
+          "poster_path": "member-library/guide-22-landscape-3fa12d0a8178.jpg"
+        }
+      }
+    }
+  ]
+}

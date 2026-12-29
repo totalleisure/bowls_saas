@@ -1,3 +1,4 @@
+import '../help/video_guides_screen.dart';
 import 'member_fixture_workflow.dart';
 import 'fixture_type_booking_policy.dart';
 import 'package:flutter/material.dart';
@@ -619,6 +620,9 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
       _error = null;
     });
     try {
+      if (_createdFixtureId == null &&
+          !await _repo.confirmAway(context, _start!, _start!.add(_duration)))
+        return;
       _createdFixtureId ??= await _repo.bookWindow(
         clubId: widget.clubId,
         memberId: _member!,
@@ -747,6 +751,7 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
         body: ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            const BookingVideoLink(),
             if (_error != null) ...[
               Text(_error!),
               TextButton(onPressed: _load, child: const Text('Try again')),
@@ -818,7 +823,13 @@ class _MemberFixtureCreationPageState extends State<MemberFixtureCreationPage> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Book a rink'), toolbarHeight: 44),
+        appBar: AppBar(
+          title: const Text('Book a rink'),
+          toolbarHeight: 44,
+          actions: [
+            if (!_selectionOnly) const BookingVideoLink(inToolbar: true),
+          ],
+        ),
         bottomNavigationBar: !_loading && _type != null
             ? SafeArea(
                 top: false,

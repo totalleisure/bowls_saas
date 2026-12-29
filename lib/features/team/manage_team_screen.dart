@@ -1,3 +1,4 @@
+import '../diary/absences/diary_away.dart';
 import 'pool_recruitment_confirmation.dart';
 import 'acceptance_reminder_eligibility.dart';
 import 'publication_instructions_dialog.dart';
@@ -13,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/utils/date_format.dart';
 import '../../core/widgets/action_pill.dart';
 import '../fixtures/fixture_team_structure_service.dart';
+import '../fixtures/captain_managed_maybe_style.dart';
 
 import '../../Core/widgets/app_badge.dart';
 
@@ -43,6 +45,7 @@ class ManageTeamScreen extends StatefulWidget {
 class _ManageTeamScreenState extends State<ManageTeamScreen> {
   final _client = Supabase.instance.client;
 
+  Map<String, Map<String, dynamic>> _away = {};
   bool _loading = true;
   String? _error;
 
@@ -68,6 +71,7 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
   List<Map<String, dynamic>> _rinks = [];
   Map<String, Map<int, Map<String, dynamic>>> _assignmentsByRink = {};
   bool _savingAssignments = false;
+  final Set<String> _savingMemberAcceptance = {};
   bool _changingStructure = false;
 
   bool _checkingPermissions = true;
@@ -85,17 +89,33 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
   bool _canForceAccept = false;
   bool _canAddPeople = false;
 
-  bool get _fixtureReadOnly => widget.readOnly || widget.fixture['cancelled_at'] != null;
+  bool get _fixtureReadOnly =>
+      widget.readOnly || widget.fixture['cancelled_at'] != null;
 
-  bool get effectiveReadOnly => _fixtureReadOnly || !_canEditSelection || _confirmingTeamChanges;
+  bool get effectiveReadOnly =>
+      _fixtureReadOnly || !_canEditSelection || _confirmingTeamChanges;
 
-  bool get _canModifySelection => !_fixtureReadOnly && _canEditSelection && !_confirmingTeamChanges;
-  bool get _canSendReminders => !_fixtureReadOnly && _canEditSelection &&
-      _status == 'published' && !_hasStagedChanges && !_confirmingTeamChanges;
+  bool get _canModifySelection =>
+      !_fixtureReadOnly && _canEditSelection && !_confirmingTeamChanges;
+  bool get _canSendReminders =>
+      !_fixtureReadOnly &&
+      _canEditSelection &&
+      _status == 'published' &&
+      !_hasStagedChanges &&
+      !_confirmingTeamChanges;
   bool _publishing = false;
 
-  bool get _canPublishTeam => !_publishing && !_fixtureReadOnly && _canPublish && !_hasStagedChanges && !_confirmingTeamChanges;
-  bool get _canForceAcceptSelection => !_fixtureReadOnly && _canForceAccept && !_hasStagedChanges && !_confirmingTeamChanges;
+  bool get _canPublishTeam =>
+      !_publishing &&
+      !_fixtureReadOnly &&
+      _canPublish &&
+      !_hasStagedChanges &&
+      !_confirmingTeamChanges;
+  bool get _canForceAcceptSelection =>
+      !_fixtureReadOnly &&
+      _canForceAccept &&
+      !_hasStagedChanges &&
+      !_confirmingTeamChanges;
   bool get _usesPublishedCompositionStaging =>
       _status == 'published' &&
       !_isPreselectFixture &&
@@ -131,7 +151,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         return (a['position'] as int).compareTo(b['position'] as int);
       });
 
-    return jsonEncode({'members': members, 'assignments': assignments, 'rinks': buildConfirmedTeamRinks(_rinks)});
+    return jsonEncode({
+      'members': members,
+      'assignments': assignments,
+      'rinks': buildConfirmedTeamRinks(_rinks),
+    });
   }
 
   void _refreshCompositionDirty() {
@@ -469,6 +493,21 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
   Future<bool> _confirmUnavailablePlayerSelection(
     String memberProfileId,
   ) async {
+    final absences = await loadFixtureAway(
+      _client,
+      widget.fixture['id'].toString(),
+    );
+    if (absences.any((r) => r['member_id'] == memberProfileId)) {
+      if (!mounted) return false;
+      final yes = await confirmAwayPlayers(
+        context,
+        _client,
+        widget.fixture['id'].toString(),
+        [memberProfileId],
+      );
+      if (yes) _away[memberProfileId]?['included'] = true;
+      return yes;
+    }
     final status = _rsvpStatusForMember(memberProfileId);
     if (status != 'no') return true;
 
@@ -584,7 +623,10 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
 
     if (_usesPublishedCompositionStaging) {
       if (mounted) {
-        setState(() { _removeDisplacedDecliners(); _refreshCompositionDirty(); });
+        setState(() {
+          _removeDisplacedDecliners();
+          _refreshCompositionDirty();
+        });
       }
       return;
     }
@@ -599,40 +641,121 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     );
   }
 
-  Future<bool> _showUnpositionedPlayers(List<Map<String, dynamic>> players) async {
+  Future<bool> _showUnpositionedPlayers(
+    List<Map<String, dynamic>> players,
+  ) async {
     if (players.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:
-        Text('The team has changed. Reopen it and review the unassigned players.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The team has changed. Reopen it and review the unassigned players.',
+          ),
+        ),
+      );
       return false;
     }
-    final names = players.map((m) => _displayNameWithPreferredPosition(
-      m['member_profiles'] as Map<String, dynamic>?)).join('\n');
-    final action = await showDialog<String>(context: context, builder: (dialogContext) => AlertDialog(
-      title: const Text('Players without a team position'),
-      content: SingleChildScrollView(child: Text('$names\n\n'
-        'Make all these selected players reserves, or remove them from the selected pool?\n\n'
-        'Reserves keeps them in this fixture as reserves. Remove takes them out of the selection; '
-        'available members return to the available pool and can be picked again. '
-        'Players who declined are removed from the selected and available pools.\n\n'
-        'Cancel keeps your edits so you can assign positions yourself. Nothing is saved or sent until you confirm the team changes.')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-        OutlinedButton(onPressed: () => Navigator.pop(dialogContext, 'remove'), child: const Text('Remove')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, 'reserve'), child: const Text('Reserves')),
-      ],
-    ));
+    final names = players
+        .map(
+          (m) => _displayNameWithPreferredPosition(
+            m['member_profiles'] as Map<String, dynamic>?,
+          ),
+        )
+        .join('\n');
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Players without a team position'),
+        content: SingleChildScrollView(
+          child: Text(
+            'The following player(s) have not been allocated to a position in the selected team:\n\n'
+                    '$names\n\n'
+                    'Make all these selected players reserves, or remove them from the selected pool?\n\n'
+                    'Reserves keeps them in this fixture as reserves. Remove takes them out of the selection; '
+                    'available members return to the available pool and can be picked again. '
+                    'Players who declined are removed from the selected and available pools.\n\n' +
+                (_status == 'published'
+                    ? 'Cancel keeps your edits so you can assign positions yourself. Nothing is saved or sent until you confirm the team changes.'
+                    : 'Cancel lets you assign positions yourself. Reserves or Remove saves your choices in the draft selection; publication is a separate step.'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialogContext, 'remove'),
+            child: const Text('Remove'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, 'reserve'),
+            child: const Text('Reserves'),
+          ),
+        ],
+      ),
+    );
     if (action == null || !mounted) return false;
     final ids = players.map((m) => m['member_profile_id'].toString()).toSet();
+    if (_status != 'published') {
+      // Draft selection edits are saved immediately by the existing guarded
+      // member operations. Never proceed to publication after a failed edit.
+      try {
+        for (final player in players) {
+          final id = player['member_profile_id'].toString();
+          final makeReserve =
+              action == 'reserve' && player['acceptance'] != 'declined';
+          await _client.rpc(
+            makeReserve
+                ? 'set_team_selection_member_role'
+                : 'set_team_selection_member_active',
+            params: {
+              'p_team_selection_id': _selectionId,
+              'p_member_profile_id': id,
+              if (makeReserve) 'p_role': 'reserve' else 'p_is_selected': false,
+            },
+          );
+          if (!mounted) return false;
+          setState(() {
+            resolveUnpositionedPlayers(
+              selected: _selected,
+              memberIds: {id},
+              makeReserves: makeReserve,
+            );
+            if (player['acceptance'] == 'declined') {
+              _pool.removeWhere((row) => row['member_profile_id'] == id);
+            }
+          });
+        }
+        return true;
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'The draft choices could not all be saved. Nothing has been published. Review the players and try again: $error',
+              ),
+            ),
+          );
+        }
+        return false;
+      }
+    }
     setState(() {
-      resolveUnpositionedPlayers(selected: _selected, memberIds: ids, makeReserves: action == 'reserve');
+      resolveUnpositionedPlayers(
+        selected: _selected,
+        memberIds: ids,
+        makeReserves: action == 'reserve',
+      );
       _refreshCompositionDirty();
     });
     return true;
   }
 
   void _removeDisplacedDecliners() {
-    final removed = removeUnpositionedDecliners(selected: _selected,
-      assignments: _currentPlayerAssignmentPayload());
+    final removed = removeUnpositionedDecliners(
+      selected: _selected,
+      assignments: _currentPlayerAssignmentPayload(),
+    );
     _pool.removeWhere((row) => removed.contains(row['member_profile_id']));
   }
 
@@ -644,6 +767,13 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       return;
     }
 
+    if (!await confirmAwayPlayers(
+      context,
+      _client,
+      widget.fixture['id'].toString(),
+      _selected.map((r) => r['member_profile_id'].toString()),
+    ))
+      return;
     _removeDisplacedDecliners();
     final unresolved = unpositionedSelectedPlayers(
       selected: _selected,
@@ -660,35 +790,68 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       final review = buildTeamChangeReview(
         before: Map<String, dynamic>.from(jsonDecode(_compositionBaseline)),
         after: Map<String, dynamic>.from(jsonDecode(_compositionSignature())),
-        names: {..._reviewMemberNames, for (final m in _selected)
-          m['member_profile_id'].toString(): _fallbackDisplayName(m['member_profiles'] as Map<String, dynamic>?)},
+        names: {
+          ..._reviewMemberNames,
+          for (final m in _selected)
+            m['member_profile_id'].toString(): _fallbackDisplayName(
+              m['member_profiles'] as Map<String, dynamic>?,
+            ),
+        },
       );
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Review team changes'),
-          content: SizedBox(width: 480, child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              for (final line in review.teams) Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(line, style: const TextStyle(fontWeight: FontWeight.bold)),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final line in review.teams)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        line,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  for (final line in review.players)
+                    Card(
+                      color: const Color(0xFFE2ECFC),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(line),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Text(
+                    review.recipients == 0
+                        ? 'No automatic player messages will be queued.'
+                        : '${review.recipients} player(s) will have messages queued. Emails are sent where an email address is available. Teamsheets are included as shown above.',
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Confirm saves these changes together. Keep editing returns without saving or sending anything.',
+                  ),
+                ],
               ),
-              for (final line in review.players) Card(
-                color: const Color(0xFFE2ECFC),
-                child: Padding(padding: const EdgeInsets.all(12), child: Text(line)),
-              ),
-              const SizedBox(height: 12),
-              Text(review.recipients == 0 ? 'No automatic player messages will be queued.' :
-                '${review.recipients} player(s) will have messages queued. Emails are sent where an email address is available. Teamsheets are included as shown above.'),
-              const SizedBox(height: 12),
-              const Text('Confirm saves these changes together. Keep editing returns without saving or sending anything.'),
-            ]),
-          )),
+            ),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep editing')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Keep editing'),
+            ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF256B38), foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm and save')),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF256B38),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Confirm and save'),
+            ),
           ],
         ),
       );
@@ -742,7 +905,8 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      if (e is PostgrestException && e.message.startsWith('Resolve unpositioned players:')) {
+      if (e is PostgrestException &&
+          e.message.startsWith('Resolve unpositioned players:')) {
         await _showUnpositionedPlayers(const []);
       } else if (e is PostgrestException &&
           e.message == 'That physical rink is not available.') {
@@ -755,9 +919,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
             canPop: false,
             child: AlertDialog(
               title: const Text('This rink is no longer available'),
-              content: Text(_error == null
-                  ? 'Your pending changes have been cleared and the fixture refreshed.'
-                  : 'The fixture could not be refreshed. Please reopen it before making further changes.'),
+              content: Text(
+                _error == null
+                    ? 'Your pending changes have been cleared and the fixture refreshed.'
+                    : 'The fixture could not be refreshed. Please reopen it before making further changes.',
+              ),
               actions: [
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext),
@@ -790,9 +956,13 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         if (reload == true) await _load();
       } else {
         debugPrint('Confirm team changes failed: $e');
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Unable to confirm team changes. Your edits are still available. Please try again.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Unable to confirm team changes. Your edits are still available. Please try again.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _confirmingTeamChanges = false);
@@ -911,6 +1081,13 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         (selectedRow['role'] ?? '').toString().toLowerCase().trim() ==
         'reserve';
 
+    if (!await confirmAwayPlayers(
+      context,
+      _client,
+      widget.fixture['id'].toString(),
+      [memberProfileId],
+    ))
+      return;
     final confirmed = await _confirmReservePromotion(memberProfileId);
     if (!confirmed) return;
 
@@ -1235,6 +1412,10 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         'MANAGE_TEAM fixtureId=$fixtureId clubId=$clubId teamId=$teamId requiresRsvp=$requiresRsvp',
       );
 
+      final awayRows = _canEditSelection
+          ? await loadFixtureAway(client, fixtureId)
+          : <Map<String, dynamic>>[];
+      _away = {for (final a in awayRows) a['member_id'].toString(): a};
       // 1) Load candidates (pool)
       List<Map<String, dynamic>> candidates = [];
 
@@ -1242,7 +1423,7 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         final rows = await client
             .from('team_members')
             .select(
-              'member_profile_id, member_profiles(id, display_name, first_name, last_name, phone, preferred_position)',
+              'member_profile_id, member_profiles(id, display_name, first_name, last_name, phone, preferred_position, is_captain_managed)',
             )
             .eq('team_id', teamId!)
             .eq('is_active', true);
@@ -1250,14 +1431,25 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         candidates = List<Map<String, dynamic>>.from(rows);
         debugPrint('MANAGE_TEAM branch: team_members');
       } else if (_usesRsvpPool) {
-        // 2) RSVP fixture -> only members who said yes/maybe
+        // Include recorded Yes/Maybe responses and captain-managed defaults.
         final rows = await client
             .from('fixture_rsvps')
             .select(
-              'member_profile_id, status, member_profiles(id, display_name, first_name, last_name, phone, preferred_position)',
+              'member_profile_id, status, member_profiles(id, display_name, first_name, last_name, phone, preferred_position, is_captain_managed)',
             )
-            .eq('fixture_id', fixtureId)
-            .inFilter('status', ['yes', 'maybe']);
+            .eq('fixture_id', fixtureId);
+
+        final respondedIds = rows
+            .map((row) => row['member_profile_id'])
+            .toSet();
+        final managedMembers = await client
+            .from('club_memberships')
+            .select(
+              'member_profile_id, member_profiles!inner(id, display_name, first_name, last_name, phone, preferred_position, is_captain_managed)',
+            )
+            .eq('club_id', clubId)
+            .eq('is_active', true)
+            .eq('member_profiles.is_captain_managed', true);
 
         final roleByMemberId = <String, String>{};
 
@@ -1279,7 +1471,15 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
           }
         }
 
-        candidates = List<Map<String, dynamic>>.from(rows).map((r) {
+        final availableRows = [
+          ...rows.where(
+            (row) => row['status'] == 'yes' || row['status'] == 'maybe',
+          ),
+          for (final member in managedMembers)
+            if (!respondedIds.contains(member['member_profile_id']))
+              {...member, 'status': 'maybe'},
+        ];
+        candidates = availableRows.map((r) {
           final memberId = r['member_profile_id']?.toString() ?? '';
           return {
             ...r,
@@ -1302,7 +1502,7 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         final rows = await client
             .from('club_memberships')
             .select(
-              'member_profile_id, member_profiles(id, display_name, first_name, last_name, phone, preferred_position)',
+              'member_profile_id, member_profiles(id, display_name, first_name, last_name, phone, preferred_position, is_captain_managed)',
             )
             .eq('club_id', clubId)
             .eq('is_active', true);
@@ -1324,6 +1524,15 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
           .whereType<String>()
           .toSet();
 
+      for (final a in awayRows) {
+        if (eligibleParticipationIds.contains(a['member_id']) &&
+            !candidates.any((r) => r['member_profile_id'] == a['member_id']))
+          candidates.add({
+            'member_profile_id': a['member_id'],
+            'rsvp_status': 'no',
+            'member_profiles': {'display_name': a['name']},
+          });
+      }
       candidates = candidates
           .where(
             (candidate) => eligibleParticipationIds.contains(
@@ -1374,9 +1583,13 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
           .eq('team_selection_id', _selectionId!)
           .order('created_at');
 
-      _selected = List<Map<String, dynamic>>.from(selRows).where((r) => r['is_selected'] == true).toList();
-      final declinedIds = selRows.where((r) => r['acceptance'] == 'declined')
-          .map((r) => r['member_profile_id']).toSet();
+      _selected = List<Map<String, dynamic>>.from(
+        selRows,
+      ).where((r) => r['is_selected'] == true).toList();
+      final declinedIds = selRows
+          .where((r) => r['acceptance'] == 'declined')
+          .map((r) => r['member_profile_id'])
+          .toSet();
       _pool.removeWhere((r) => declinedIds.contains(r['member_profile_id']));
       _authoritativeSelectedById = {
         for (final row in _selected)
@@ -1437,13 +1650,21 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       );
       _assignmentsByRink = byRink;
       final positionedIds = _currentPlayerAssignmentPayload()
-          .map((a) => a['member_profile_id'].toString()).toSet();
+          .map((a) => a['member_profile_id'].toString())
+          .toSet();
       _originallyPositionedPlayers = buildConfirmedTeamMembers(_selected)
-          .where((m) => m['role'] == 'player' && positionedIds.contains(m['member_profile_id']))
-          .map((m) => m['member_profile_id'].toString()).toSet();
+          .where(
+            (m) =>
+                m['role'] == 'player' &&
+                positionedIds.contains(m['member_profile_id']),
+          )
+          .map((m) => m['member_profile_id'].toString())
+          .toSet();
       _reviewMemberNames = {
-        for (final m in _selected) m['member_profile_id'].toString():
-          _fallbackDisplayName(m['member_profiles'] as Map<String, dynamic>?),
+        for (final m in _selected)
+          m['member_profile_id'].toString(): _fallbackDisplayName(
+            m['member_profiles'] as Map<String, dynamic>?,
+          ),
       };
       _compositionBaseline = _compositionSignature();
       _hasStagedChanges = false;
@@ -1495,6 +1716,15 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
   Future<void> _acceptOnBehalf(String memberId) async {
     if (!_canForceAcceptSelection) return;
     if (_selectionId == null) return;
+    if (!await confirmAwayPlayers(
+      context,
+      _client,
+      widget.fixture['id'].toString(),
+      [memberId],
+    ))
+      return;
+    if (!_savingMemberAcceptance.add(memberId)) return;
+    setState(() {});
 
     try {
       final actingMemberId = await _myMemberProfileId();
@@ -1511,15 +1741,38 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
           })
           .eq('team_selection_id', _selectionId!)
           .eq('member_profile_id', memberId)
-          .select('member_profile_id, acceptance, acceptance_by');
+          .select(
+            'member_profile_id, acceptance, responded_at, acceptance_by, '
+            'accepted_by_profile:member_profiles!team_selection_members_acceptance_by_fkey(display_name)',
+          );
 
-      if ((updated as List).isEmpty) {
+      final savedRows = List<Map<String, dynamic>>.from(updated);
+      final saved = savedRows
+          .where((row) => row['member_profile_id'] == memberId)
+          .firstOrNull;
+      if (saved == null) {
         throw Exception('No team selection row was updated.');
       }
 
-      await _load();
-
       if (!mounted) return;
+      // Keep the list, its filters, scroll state and other staged players intact.
+      // The update response supplies the authoritative acceptance and captain name.
+      setState(() {
+        for (final row in [
+          ..._selected.where((row) => row['member_profile_id'] == memberId),
+          if (_authoritativeSelectedById[memberId] != null)
+            _authoritativeSelectedById[memberId]!,
+        ]) {
+          for (final field in [
+            'acceptance',
+            'responded_at',
+            'acceptance_by',
+            'accepted_by_profile',
+          ]) {
+            row[field] = saved[field];
+          }
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Selection marked as accepted')),
       );
@@ -1528,6 +1781,12 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Accept error: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => _savingMemberAcceptance.remove(memberId));
+      } else {
+        _savingMemberAcceptance.remove(memberId);
+      }
     }
   }
 
@@ -1765,10 +2024,15 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       await _addMembersFromPicker(selectedIds.toSet());
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e is PostgrestException
-          ? e.message : 'Could not add players. Please refresh and try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is PostgrestException
+                ? e.message
+                : 'Could not add players. Please refresh and try again.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -1776,6 +2040,13 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
 
   Future<void> _addMembersFromPicker(Set<String> selectedIds) async {
     if (selectedIds.isEmpty) return;
+    if (!await confirmAwayPlayers(
+      context,
+      _client,
+      widget.fixture['id'].toString(),
+      selectedIds,
+    ))
+      return;
 
     final fixtureId = widget.fixture['id']?.toString();
     final teamId = widget.fixture['team_id']?.toString();
@@ -1817,44 +2088,81 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         inserted.add({'member_profile_id': id});
       }
     } else {
-      final existing = await _client.from('fixture_rsvps')
+      final existing = await _client
+          .from('fixture_rsvps')
           .select('member_profile_id, status, member_profiles(display_name)')
           .eq('fixture_id', fixtureId)
           .inFilter('member_profile_id', selectedIds.toList());
-      final unavailable = existing.where((row) => row['status'] == 'no').toList();
-      final priorSelections = await _client.from('team_selection_members')
-          .select('member_profile_id, acceptance, member_profiles!team_selection_members_member_profile_id_fkey(display_name)')
+      final awayIncluded = (await loadFixtureAway(_client, fixtureId))
+          .where((row) => row['included'] == true)
+          .map((row) => row['member_id'].toString())
+          .toSet();
+      final unavailable = existing
+          .where(
+            (row) =>
+                row['status'] == 'no' &&
+                !awayIncluded.contains(row['member_profile_id'].toString()),
+          )
+          .toList();
+      final priorSelections = await _client
+          .from('team_selection_members')
+          .select(
+            'member_profile_id, acceptance, member_profiles!team_selection_members_member_profile_id_fkey(display_name)',
+          )
           .eq('team_selection_id', _selectionId!)
           .inFilter('member_profile_id', selectedIds.toList());
-      final declined = priorSelections.where((row) => row['acceptance'] == 'declined').toList();
+      final declined = priorSelections
+          .where((row) => row['acceptance'] == 'declined')
+          .toList();
       var confirmed = false;
       if (unavailable.isNotEmpty || declined.isNotEmpty) {
         if (unavailable.isNotEmpty && !(_isClubAdmin || _isSuperuser)) {
-          throw const PostgrestException(message:
-              'A selected member previously answered Not available. Ask a club admin to confirm an override.');
+          throw const PostgrestException(
+            message:
+                'A selected member previously answered Not available. Ask a club admin to confirm an override.',
+          );
         }
         if (!mounted) return;
-        confirmed = await showDialog<bool>(context: context, builder: (_) =>
-          PoolRecruitmentConfirmation(
-            declinedNames: declined.map((row) => row['member_profiles']?['display_name']?.toString() ?? 'Selected member').toList(),
-            unavailableNames: unavailable.map((row) => row['member_profiles']?['display_name']?.toString() ?? 'Selected member').toList(),
-          )) ?? false;
+        confirmed =
+            await showDialog<bool>(
+              context: context,
+              builder: (_) => PoolRecruitmentConfirmation(
+                declinedNames: declined
+                    .map(
+                      (row) =>
+                          row['member_profiles']?['display_name']?.toString() ??
+                          'Selected member',
+                    )
+                    .toList(),
+                unavailableNames: unavailable
+                    .map(
+                      (row) =>
+                          row['member_profiles']?['display_name']?.toString() ??
+                          'Selected member',
+                    )
+                    .toList(),
+              ),
+            ) ??
+            false;
         if (!confirmed || !mounted) return;
       }
-      await _client.rpc('add_fixture_members_to_pool_reviewed', params: {
-        'p_fixture_id': fixtureId,
-        'p_member_profile_ids': selectedIds.toList(),
-        'p_override_unavailable': unavailable.isNotEmpty && confirmed,
-        'p_confirm_declined': declined.isNotEmpty && confirmed,
-      });
+      await _client.rpc(
+        'add_fixture_members_to_pool_reviewed',
+        params: {
+          'p_fixture_id': fixtureId,
+          'p_member_profile_ids': selectedIds.toList(),
+          'p_override_unavailable': unavailable.isNotEmpty && confirmed,
+          'p_confirm_declined': declined.isNotEmpty && confirmed,
+        },
+      );
     }
 
     await _load();
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Player pool updated.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Player pool updated.')));
     }
   }
 
@@ -2286,7 +2594,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     return result == true;
   }
 
-  Future<void> _publishTeamSelection({required bool allowIncomplete, required String instructions, required String? expectedNotes}) async {
+  Future<void> _publishTeamSelection({
+    required bool allowIncomplete,
+    required String instructions,
+    required String? expectedNotes,
+  }) async {
     await Supabase.instance.client.rpc(
       'publish_team_with_instructions',
       params: {
@@ -2313,17 +2625,45 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     if (!_canPublishTeam) return;
     if (_selectionId == null) return;
 
+    if (!await confirmAwayPlayers(
+      context,
+      _client,
+      widget.fixture['id'].toString(),
+      _selected.map((r) => r['member_profile_id'].toString()),
+    ))
+      return;
     setState(() => _publishing = true);
     try {
-      final latest = await _client.from('fixtures').select('notes')
-          .eq('id', widget.fixture['id'].toString()).single();
+      if (_status != 'published' && (_isTeamFixture || _usesRsvpPool)) {
+        final unresolved = unpositionedSelectedPlayers(
+          selected: _selected,
+          assignments: _currentPlayerAssignmentPayload(),
+        );
+        if (unresolved.isNotEmpty &&
+            !await _showUnpositionedPlayers(unresolved))
+          return;
+        if (!mounted) return;
+      }
+      final latest = await _client
+          .from('fixtures')
+          .select('notes')
+          .eq('id', widget.fixture['id'].toString())
+          .single();
       final expectedNotes = latest['notes'] as String?;
       if (!mounted) return;
-      final instructions = await showDialog<String>(context: context,
-        builder: (_) => PublicationInstructionsDialog(initialInstructions: expectedNotes ?? ''));
+      final instructions = await showDialog<String>(
+        context: context,
+        builder: (_) => PublicationInstructionsDialog(
+          initialInstructions: expectedNotes ?? '',
+        ),
+      );
       if (instructions == null || !mounted) return;
       try {
-        await _publishTeamSelection(allowIncomplete: false, instructions: instructions, expectedNotes: expectedNotes);
+        await _publishTeamSelection(
+          allowIncomplete: false,
+          instructions: instructions,
+          expectedNotes: expectedNotes,
+        );
       } catch (e) {
         final incomplete = _parseIncompleteTeamError(e);
         if (incomplete == null) rethrow;
@@ -2336,7 +2676,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
 
         if (!publishAnyway) return;
 
-        await _publishTeamSelection(allowIncomplete: true, instructions: instructions, expectedNotes: expectedNotes);
+        await _publishTeamSelection(
+          allowIncomplete: true,
+          instructions: instructions,
+          expectedNotes: expectedNotes,
+        );
       }
 
       TeamSheetAttachmentResult? attachmentResult;
@@ -2465,7 +2809,14 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     final sel = _selectedRowFor(memberId);
     final isSelected = sel != null;
 
-    final availabilityText = rsvp == 'yes'
+    final captainManagedMaybe =
+        rsvp == 'maybe' && mp?['is_captain_managed'] == true;
+    final away = _away[memberId];
+    final availabilityText = away != null
+        ? 'Unavailable — away'
+        : captainManagedMaybe
+        ? 'Maybe (captain managed)'
+        : rsvp == 'yes'
         ? 'Available'
         : rsvp == 'no'
         ? 'Not available'
@@ -2479,11 +2830,13 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     } else if (rsvp == 'no') {
       tileColor = const Color(0xFFFFEBEE); // soft red
     } else if (rsvp == 'maybe') {
-      tileColor = const Color(0xFFFFF8E1); // soft amber
+      tileColor = captainManagedMaybe
+          ? captainManagedMaybeColor(context)
+          : const Color(0xFFFFF8E1);
     }
 
     return Card(
-      color: tileColor,
+      color: away != null ? const Color(0xFFFFEBEE) : tileColor,
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         dense: true,
@@ -2503,7 +2856,7 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
             if (rsvp == 'no')
               const Icon(Icons.cancel, size: 14, color: Colors.red),
 
-            if (rsvp == 'maybe')
+            if (rsvp == 'maybe' && !captainManagedMaybe)
               const Icon(Icons.help, size: 14, color: Colors.orange),
           ],
         ),
@@ -2516,6 +2869,10 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       ),
     );
   }
+
+  bool _isCaptainManagedMaybe(Map<String, dynamic> row) =>
+      (row['acceptance'] ?? 'pending') == 'pending' &&
+      row['member_profiles']?['is_captain_managed'] == true;
 
   List<Map<String, dynamic>> get _filteredSelected {
     return _selected.where((s) {
@@ -2533,8 +2890,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
           return role == 'opponent';
         case 'markers':
           return role == 'marker';
+        case 'maybe':
+          return _isCaptainManagedMaybe(s);
         case 'pending':
           return acceptance == 'pending' &&
+              !_isCaptainManagedMaybe(s) &&
               (!_usesPublishedCompositionStaging ||
                   _isSelectedMemberAllocated(s));
         case 'accepted':
@@ -2556,7 +2916,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
   Future<void> _sendAcceptanceReminders(List<Map<String, dynamic>> rows) async {
     if (_status != 'published') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Publish the team before sending acceptance reminders.')),
+        const SnackBar(
+          content: Text(
+            'Publish the team before sending acceptance reminders.',
+          ),
+        ),
       );
       return;
     }
@@ -2567,9 +2931,12 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     if (fixtureId == null || fixtureId.isEmpty) return;
 
     final targetIds = rows
-        .where((row) => canRemindSelectedMember(
-          row, isAllocated: _isSelectedMemberAllocated(row),
-        ))
+        .where(
+          (row) => canRemindSelectedMember(
+            row,
+            isAllocated: _isSelectedMemberAllocated(row),
+          ),
+        )
         .map((r) => r['member_profile_id']?.toString())
         .whereType<String>()
         .where((id) => id.isNotEmpty)
@@ -2578,7 +2945,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
 
     if (targetIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pending selected members are eligible for email reminders. Contact captain-managed members by telephone.')),
+        const SnackBar(
+          content: Text(
+            'No pending selected members are eligible for email reminders. Contact captain-managed members by telephone.',
+          ),
+        ),
       );
       return;
     }
@@ -2643,7 +3014,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
   }
 
   Future<void> _changeTeamStructure([Map<String, dynamic>? rink]) async {
-    if (effectiveReadOnly || !_canEditRinkSetup || _changingStructure || _confirmingTeamChanges) return;
+    if (effectiveReadOnly ||
+        !_canEditRinkSetup ||
+        _changingStructure ||
+        _confirmingTeamChanges)
+      return;
     final fixtureId = widget.fixture['id'].toString();
     final service = FixtureTeamStructureService(_client);
     final labels = await service.availablePhysicalRinks(fixtureId);
@@ -2661,12 +3036,20 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFFF5F8FF),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           title: Row(
             children: [
               const Icon(Icons.edit_outlined, color: Color(0xFF244B86)),
               const SizedBox(width: 12),
-              Expanded(child: Text(rink == null ? 'Add Rink/Team' : 'Edit Rink/Team ${rink['fixture_rink_no']}')),
+              Expanded(
+                child: Text(
+                  rink == null
+                      ? 'Add Rink/Team'
+                      : 'Edit Rink/Team ${rink['fixture_rink_no']}',
+                ),
+              ),
             ],
           ),
           content: SizedBox(
@@ -2682,9 +3065,11 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                       color: const Color(0xFFE2ECFC),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(_usesPublishedCompositionStaging
-                        ? 'Make your changes here, then review your players. Nothing is saved or sent until you press Confirm Team Changes on the team screen.'
-                        : 'Choose the team format and rink. Save updates the team immediately.'),
+                    child: Text(
+                      _usesPublishedCompositionStaging
+                          ? 'Make your changes here, then review your players. Nothing is saved or sent until you press Confirm Team Changes on the team screen.'
+                          : 'Choose the team format and rink. Save updates the team immediately.',
+                    ),
                   ),
                   const SizedBox(height: 20),
                   DropdownButtonFormField<String>(
@@ -2697,14 +3082,22 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                       border: OutlineInputBorder(),
                     ),
                     items: FixtureTeamStructureService.formats.entries
-                        .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
+                        .map(
+                          (entry) => DropdownMenuItem(
+                            value: entry.key,
+                            child: Text(entry.value),
+                          ),
+                        )
                         .toList(),
-                    onChanged: (value) => setDialogState(() => format = value ?? format),
+                    onChanged: (value) =>
+                        setDialogState(() => format = value ?? format),
                   ),
                   const SizedBox(height: 8),
-                  Text(_usesPublishedCompositionStaging
-                      ? 'Sets the number of player positions. If you reduce the team size, review who stays, moves to reserve or is removed before confirming.'
-                      : 'Sets the number of player positions. Review your player assignments after saving.'),
+                  Text(
+                    _usesPublishedCompositionStaging
+                        ? 'Sets the number of player positions. If you reduce the team size, review who stays, moves to reserve or is removed before confirming.'
+                        : 'Sets the number of player positions. Review your player assignments after saving.',
+                  ),
                   if (isHome) ...[
                     const SizedBox(height: 20),
                     DropdownButtonFormField<String?>(
@@ -2717,42 +3110,67 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('Not assigned')),
-                        ...{...labels, if (physical != null && physical!.isNotEmpty) physical!}
-                            .map((label) => DropdownMenuItem<String?>(value: label, child: Text(label))),
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('Not assigned'),
+                        ),
+                        ...{
+                          ...labels,
+                          if (physical != null && physical!.isNotEmpty)
+                            physical!,
+                        }.map(
+                          (label) => DropdownMenuItem<String?>(
+                            value: label,
+                            child: Text(label),
+                          ),
+                        ),
                       ],
-                      onChanged: (value) => setDialogState(() => physical = value),
+                      onChanged: (value) =>
+                          setDialogState(() => physical = value),
                     ),
                     const SizedBox(height: 8),
-                    const Text('Choose where this team will play, or leave it unassigned until a rink is decided.'),
+                    const Text(
+                      'Choose where this team will play, or leave it unassigned until a rink is decided.',
+                    ),
                   ],
                   const SizedBox(height: 24),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF256B38),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 14,
+                      ),
                     ),
                     onPressed: () => Navigator.pop(dialogContext, 'save'),
                     icon: const Icon(Icons.check),
-                    label: Text(_usesPublishedCompositionStaging ? 'Apply' : 'Save'),
+                    label: Text(
+                      _usesPublishedCompositionStaging ? 'Apply' : 'Save',
+                    ),
                   ),
                   const SizedBox(height: 6),
-                  Text(_usesPublishedCompositionStaging
-                      ? 'Apply returns to the team screen so you can finish arranging players before confirming.'
-                      : 'Save these team settings now.'),
+                  Text(
+                    _usesPublishedCompositionStaging
+                        ? 'Apply returns to the team screen so you can finish arranging players before confirming.'
+                        : 'Save these team settings now.',
+                  ),
                   if (rink != null) ...[
                     const SizedBox(height: 18),
                     OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFA12525)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFA12525),
+                      ),
                       onPressed: () => Navigator.pop(dialogContext, 'delete'),
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('Delete team'),
                     ),
                     const SizedBox(height: 6),
-                    Text(_usesPublishedCompositionStaging
-                        ? 'Remove this team from your pending changes. Its players must be reassigned, made reserves or removed before you confirm.'
-                        : 'Remove this team. Club members stay selected without positions; external names are removed. You will be asked to confirm.'),
+                    Text(
+                      _usesPublishedCompositionStaging
+                          ? 'Remove this team from your pending changes. Its players must be reassigned, made reserves or removed before you confirm.'
+                          : 'Remove this team. Club members stay selected without positions; external names are removed. You will be asked to confirm.',
+                    ),
                   ],
                   const SizedBox(height: 18),
                   OutlinedButton(
@@ -2760,7 +3178,9 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(height: 6),
-                  const Text('Close without applying changes made in this window.'),
+                  const Text(
+                    'Close without applying changes made in this window.',
+                  ),
                 ],
               ),
             ),
@@ -2796,12 +3216,20 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Delete team?'),
-          content: Text(_usesPublishedCompositionStaging
-              ? 'Players will remain selected without a position. Reassign them, make them reserves or remove them before confirming.\n\nEach affected player will then receive one Team withdrawn message explaining their final position or role.\n\nNothing is sent until you confirm all team changes.'
-              : 'Positioned club members will remain selected but become unpositioned. External names in this team will be removed.'),
+          content: Text(
+            _usesPublishedCompositionStaging
+                ? 'Players will remain selected without a position. Reassign them, make them reserves or remove them before confirming.\n\nEach affected player will then receive one Team withdrawn message explaining their final position or role.\n\nNothing is sent until you confirm all team changes.'
+                : 'Positioned club members will remain selected but become unpositioned. External names in this team will be removed.',
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete'),
+            ),
           ],
         ),
       );
@@ -2815,17 +3243,25 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
             rinks: _rinks,
             assignmentsByRink: _assignmentsByRink,
             rinkId: rink?['id']?.toString() ?? const Uuid().v4(),
-            action: action == 'delete' ? 'delete' : (rink == null ? 'add' : 'update'),
+            action: action == 'delete'
+                ? 'delete'
+                : (rink == null ? 'add' : 'update'),
             format: format,
             homeRinkLabel: physical,
           );
           _refreshCompositionDirty();
         });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Changes applied. Review your players, then press Confirm Team Changes to save and queue messages.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Changes applied. Review your players, then press Confirm Team Changes to save and queue messages.',
+            ),
+          ),
+        );
       } catch (error) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
       return;
     }
@@ -2834,14 +3270,19 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     try {
       await service.change(
         fixtureId: fixtureId,
-        action: action == 'delete' ? 'delete' : (rink == null ? 'add' : 'update'),
+        action: action == 'delete'
+            ? 'delete'
+            : (rink == null ? 'add' : 'update'),
         fixtureRinkId: rink?['id']?.toString(),
         format: format,
         homeRinkLabel: physical,
       );
       await _load();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Team structure change failed: $error')));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Team structure change failed: $error')),
+        );
     } finally {
       if (mounted) setState(() => _changingStructure = false);
     }
@@ -2902,14 +3343,18 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                   child: Text(
                     'Team positions',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (!effectiveReadOnly && _canEditRinkSetup)
                   ActionPill(
                     label: 'Add Rink/Team',
                     tone: ActionPillTone.green,
-                    onPressed: _changingStructure || _confirmingTeamChanges ? null : _changeTeamStructure,
+                    onPressed: _changingStructure || _confirmingTeamChanges
+                        ? null
+                        : _changeTeamStructure,
                   ),
               ],
             ),
@@ -2957,7 +3402,8 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
     final teamNo = rink['fixture_rink_no']?.toString() ?? '';
     final playersPerRink = _asInt(rink['players_per_rink']);
     final physicalRink = (rink['home_rink_label'] ?? '').toString().trim();
-    final teamHeading = widget.fixture['is_home'] == true && physicalRink.isNotEmpty
+    final teamHeading =
+        widget.fixture['is_home'] == true && physicalRink.isNotEmpty
         ? 'Team $teamNo ($physicalRink)'
         : 'Team $teamNo';
 
@@ -2972,12 +3418,18 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(teamHeading, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    teamHeading,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
                 if (!effectiveReadOnly && _canEditRinkSetup)
                   ActionPill(
                     label: 'Edit Rink/Team',
-                    onPressed: _changingStructure || _confirmingTeamChanges ? null : () => _changeTeamStructure(rink),
+                    onPressed: _changingStructure || _confirmingTeamChanges
+                        ? null
+                        : () => _changeTeamStructure(rink),
                   ),
               ],
             ),
@@ -3024,7 +3476,8 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                   ? null
                   : BorderSide(color: _assignmentBorderColor(assignment)!),
             ),
-            onPressed: !effectiveReadOnly && _canAssignRinks && !_savingAssignments
+            onPressed:
+                !effectiveReadOnly && _canAssignRinks && !_savingAssignments
                 ? () => _selectAssignmentSlot(
                     context: context,
                     rinkId: rinkId,
@@ -3041,7 +3494,10 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
             ),
           ),
         ),
-        if (hasAssignment && !effectiveReadOnly && _canAssignRinks && !_savingAssignments) ...[
+        if (hasAssignment &&
+            !effectiveReadOnly &&
+            _canAssignRinks &&
+            !_savingAssignments) ...[
           const SizedBox(width: 6),
           IconButton(
             tooltip: 'Clear',
@@ -3277,69 +3733,78 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
 
                   const SizedBox(height: 8),
 
-                  if (!effectiveReadOnly) Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: const Text('All'),
-                        selected: _selectedFilter == 'all',
-                        onSelected: (_) =>
-                            setState(() => _selectedFilter = 'all'),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Players'),
-                        selected: _selectedFilter == 'players',
-                        onSelected: (_) =>
-                            setState(() => _selectedFilter = 'players'),
-                      ),
-                      if (_isInternalFixture && _isPreselectFixture)
+                  if (!effectiveReadOnly)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
                         ChoiceChip(
-                          label: const Text('Opponents'),
-                          selected: _selectedFilter == 'opponents',
+                          label: const Text('All'),
+                          selected: _selectedFilter == 'all',
                           onSelected: (_) =>
-                              setState(() => _selectedFilter = 'opponents'),
+                              setState(() => _selectedFilter = 'all'),
                         ),
-                      if (_isInternalFixture && _isPreselectFixture)
                         ChoiceChip(
-                          label: const Text('Markers'),
-                          selected: _selectedFilter == 'markers',
+                          label: const Text('Players'),
+                          selected: _selectedFilter == 'players',
                           onSelected: (_) =>
-                              setState(() => _selectedFilter = 'markers'),
+                              setState(() => _selectedFilter = 'players'),
                         ),
-                      if (!(_isInternalFixture && _isPreselectFixture))
+                        if (_isInternalFixture && _isPreselectFixture)
+                          ChoiceChip(
+                            label: const Text('Opponents'),
+                            selected: _selectedFilter == 'opponents',
+                            onSelected: (_) =>
+                                setState(() => _selectedFilter = 'opponents'),
+                          ),
+                        if (_isInternalFixture && _isPreselectFixture)
+                          ChoiceChip(
+                            label: const Text('Markers'),
+                            selected: _selectedFilter == 'markers',
+                            onSelected: (_) =>
+                                setState(() => _selectedFilter = 'markers'),
+                          ),
+                        if (!(_isInternalFixture && _isPreselectFixture))
+                          ChoiceChip(
+                            label: const Text('Reserves'),
+                            selected: _selectedFilter == 'reserves',
+                            onSelected: (_) =>
+                                setState(() => _selectedFilter = 'reserves'),
+                          ),
                         ChoiceChip(
-                          label: const Text('Reserves'),
-                          selected: _selectedFilter == 'reserves',
+                          label: const Text('Not Allocated'),
+                          selected: _selectedFilter == 'not_allocated',
                           onSelected: (_) =>
-                              setState(() => _selectedFilter = 'reserves'),
+                              setState(() => _selectedFilter = 'not_allocated'),
                         ),
-                      ChoiceChip(
-                        label: const Text('Not Allocated'),
-                        selected: _selectedFilter == 'not_allocated',
-                        onSelected: (_) =>
-                            setState(() => _selectedFilter = 'not_allocated'),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Pending'),
-                        selected: _selectedFilter == 'pending',
-                        onSelected: (_) =>
-                            setState(() => _selectedFilter = 'pending'),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Accepted'),
-                        selected: _selectedFilter == 'accepted',
-                        onSelected: (_) =>
-                            setState(() => _selectedFilter = 'accepted'),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Declined'),
-                        selected: _selectedFilter == 'declined',
-                        onSelected: (_) =>
-                            setState(() => _selectedFilter = 'declined'),
-                      ),
-                    ],
-                  ),
+                        ChoiceChip(
+                          label: const Text('Pending'),
+                          selected: _selectedFilter == 'pending',
+                          onSelected: (_) =>
+                              setState(() => _selectedFilter = 'pending'),
+                        ),
+                        if (_selectedFilter == 'maybe' ||
+                            _selected.any(_isCaptainManagedMaybe))
+                          ChoiceChip(
+                            label: const Text('Maybe'),
+                            selected: _selectedFilter == 'maybe',
+                            onSelected: (_) =>
+                                setState(() => _selectedFilter = 'maybe'),
+                          ),
+                        ChoiceChip(
+                          label: const Text('Accepted'),
+                          selected: _selectedFilter == 'accepted',
+                          onSelected: (_) =>
+                              setState(() => _selectedFilter = 'accepted'),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Declined'),
+                          selected: _selectedFilter == 'declined',
+                          onSelected: (_) =>
+                              setState(() => _selectedFilter = 'declined'),
+                        ),
+                      ],
+                    ),
 
                   const SizedBox(height: 8),
 
@@ -3351,13 +3816,17 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                         OutlinedButton.icon(
                           icon: const Icon(Icons.notifications_active_outlined),
                           label: const Text('Remind pending'),
-                          onPressed: _canSendReminders ? () => _sendAcceptanceReminders(_selected) : null,
+                          onPressed: _canSendReminders
+                              ? () => _sendAcceptanceReminders(_selected)
+                              : null,
                         ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.filter_alt_outlined),
                           label: const Text('Remind filtered'),
-                          onPressed: _canSendReminders ? () =>
-                              _sendAcceptanceReminders(_filteredSelected) : null,
+                          onPressed: _canSendReminders
+                              ? () =>
+                                    _sendAcceptanceReminders(_filteredSelected)
+                              : null,
                         ),
                       ],
                     ),
@@ -3367,7 +3836,9 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                   if (_selected.isEmpty)
                     const Text('No one selected yet.')
                   else
-                    ...(effectiveReadOnly ? _selected : _filteredSelected).map((s) {
+                    ...(effectiveReadOnly ? _selected : _filteredSelected).map((
+                      s,
+                    ) {
                       final memberId = s['member_profile_id'] as String;
                       final mp = s['member_profiles'] as Map<String, dynamic>?;
                       final name = _displayNameWithPreferredPosition(mp);
@@ -3398,11 +3869,20 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                           (acceptanceById?.isNotEmpty ?? false) &&
                           acceptanceById != playerOwnId;
 
+                      final captainManagedMaybe = _isCaptainManagedMaybe(s);
                       Color bgColor;
-                      if (isSelectedUnpositioned || role == 'reserve') {
-                        bgColor = role == 'reserve' && acceptance == 'accepted'
-                            ? const Color(0xFFBBDEFB) // richer blue for accepted reserves
+                      if (captainManagedMaybe) {
+                        bgColor = captainManagedMaybeColor(context);
+                      } else if (role == 'reserve') {
+                        bgColor = acceptance == 'accepted'
+                            ? const Color(
+                                0xFFBBDEFB,
+                              ) // richer blue for accepted reserves
                             : const Color(0xFFE3F2FD);
+                      } else if (isSelectedUnpositioned) {
+                        bgColor = const Color(
+                          0xFFFFE0CC,
+                        ); // peach: selected, not allocated
                       } else if (acceptance == 'accepted') {
                         bgColor = const Color(0xFFE8F5E9); // soft green
                       } else if (acceptance == 'declined') {
@@ -3412,18 +3892,44 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                       }
 
                       return SelectedMemberInteractionCard(
+                        key: ValueKey('selected-member-$memberId'),
                         color: bgColor,
                         bottomTrailing: role == 'reserve'
                             ? const AppBadge(text: 'RESERVE')
                             : isSelectedUnpositioned
-                                ? const AppBadge(text: 'SELECTED')
-                                : isPositionedPlayer
-                                    ? const AppBadge(text: 'PLAYER')
-                                    : null,
+                            ? const AppBadge(text: 'SELECTED')
+                            : isPositionedPlayer
+                            ? const AppBadge(text: 'PLAYER')
+                            : null,
                         title: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(name),
+                            if (_away[memberId] case final away?) ...[
+                              Text(
+                                away['included'] == true
+                                    ? 'Away — captain has included this player'
+                                    : 'Recorded absence on this date',
+                                style: TextStyle(
+                                  color: Colors.red.shade800,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (away['included'] != true &&
+                                  !effectiveReadOnly)
+                                TextButton(
+                                  onPressed: () async {
+                                    if (await confirmAwayPlayers(
+                                      context,
+                                      _client,
+                                      widget.fixture['id'].toString(),
+                                      [memberId],
+                                    ))
+                                      await _load();
+                                  },
+                                  child: const Text('Include anyway?'),
+                                ),
+                            ],
                             if (role == 'opponent') AppBadge(text: 'OPPONENT'),
                             if (role == 'marker') AppBadge(text: 'MARKER'),
                           ],
@@ -3444,7 +3950,9 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                               const SizedBox(height: 2),
                             ],
                             Text(
-                              isSelectedUnpositioned
+                              captainManagedMaybe
+                                  ? 'Maybe'
+                                  : isSelectedUnpositioned
                                   ? 'Selected — not awaiting acceptance'
                                   : acceptance == 'accepted'
                                   ? 'Accepted'
@@ -3458,7 +3966,9 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             if (mp?['is_captain_managed'] == true)
-                              const Text('Captain-managed · Contact by telephone'),
+                              const Text(
+                                'Captain-managed · Contact by telephone',
+                              ),
                             if (phone.isNotEmpty)
                               Text(
                                 phone,
@@ -3473,6 +3983,9 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                                 spacing: 8,
                                 children: [
                                   PopupMenuButton<String>(
+                                    enabled: !_savingMemberAcceptance.contains(
+                                      memberId,
+                                    ),
                                     onSelected: (v) async {
                                       if (v == 'player' ||
                                           v == 'reserve' ||
@@ -3526,14 +4039,17 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                                       if (_canForceAcceptSelection &&
                                           acceptance != 'accepted' &&
                                           (!_usesPublishedCompositionStaging ||
-                                              isPositionedPlayer || role == 'reserve'))
+                                              isPositionedPlayer ||
+                                              role == 'reserve'))
                                         const PopupMenuItem(
                                           value: 'accept',
                                           child: Text('Accept'),
                                         ),
-                                      if (_canSendReminders && canRemindSelectedMember(
-                                          s, isAllocated: isAllocated,
-                                        ))
+                                      if (_canSendReminders &&
+                                          canRemindSelectedMember(
+                                            s,
+                                            isAllocated: isAllocated,
+                                          ))
                                         const PopupMenuItem(
                                           value: 'remind',
                                           child: Text('Send reminder'),
@@ -3546,7 +4062,9 @@ class _ManageTeamScreenState extends State<ManageTeamScreen> {
                     }),
                   const SizedBox(height: 16),
 
-                  if (_canAddPeople && !effectiveReadOnly && !_hasStagedChanges) ...[
+                  if (_canAddPeople &&
+                      !effectiveReadOnly &&
+                      !_hasStagedChanges) ...[
                     Align(
                       alignment: Alignment.centerRight,
                       child: FilledButton.icon(

@@ -20,6 +20,14 @@ Widget app({
 );
 
 void main() {
+  for (final status in ['accepted', 'declined', 'pending']) {
+    testWidgets('selection response colours: $status', (tester) async {
+      await tester.pumpWidget(app(acceptance: true, status: status, save: (_) async {}));
+      final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton)).toList();
+      expect(buttons[0].style!.backgroundColor!.resolve({}), status == 'accepted' ? const Color(0xFF2E7D32) : Colors.white);
+      expect(buttons[1].style!.backgroundColor!.resolve({}), status == 'declined' ? const Color(0xFFB71C1C) : Colors.white);
+    });
+  }
   for (final embedded in [true, false]) {
     for (final status in <String?>[null, 'yes', 'no', 'maybe']) {
       testWidgets('RSVP colours, borders and legacy state: $embedded / $status', (tester) async {

@@ -1,9 +1,64 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:bowls_saas/features/competitions/screens/competition_publication_screen.dart';
 
 void main() {
+  setUpAll(() => FilePicker.platform = _SavePicker('unused'));
+  testWidgets(
+    'Saving an email preview writes the exact HTML to the desktop file',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync(
+        'competition-email-export-',
+      );
+      final path = '${dir.path}/preview.html';
+      final originalPicker = FilePicker.platform;
+      FilePicker.platform = _SavePicker(path);
+      addTearDown(() {
+        FilePicker.platform = originalPicker;
+        dir.deleteSync(recursive: true);
+      });
+      const html = '<p>Hello Wayne — your opponent is Wayne Member-ten.</p>';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CompetitionPublicationScreen(
+            clubId: 'club',
+            request: (_) async => {
+              'id': 'preview',
+              'subject': 'Draw',
+              'html': html,
+              'content': {
+                'recipientName': 'Wayne',
+                'entries': [],
+                'contacts': [],
+                'teamContacts': [],
+              },
+              'testRecipients': [],
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save exact HTML email preview'));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Save exact HTML email preview'));
+        for (var i = 0; i < 50; i++) {
+          if (await File(path).exists() &&
+              await File(path).readAsString() == html) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(await File(path).readAsString(), html);
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Email preview saved.'), findsOneWidget);
+    },
+  );
   testWidgets('Player preview never sends until explicit test confirmation', (
     tester,
   ) async {
@@ -123,4 +178,19 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _SavePicker extends FilePicker {
+  _SavePicker(this.path);
+  final String path;
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    String? fileName,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Uint8List? bytes,
+    bool lockParentWindow = false,
+  }) async => path;
 }

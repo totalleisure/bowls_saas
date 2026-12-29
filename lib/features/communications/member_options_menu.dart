@@ -1,3 +1,4 @@
+import '../diary/absences/diary_away.dart';
 import '../scorecards/scorecard_recovery_host.dart';
 import '../scorecards/scorecard_screen.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ enum MemberOptionsAction {
   welcome,
   membershipDetails,
   accountSecurity,
+  awayDates,
   volunteerLists,
   bookings,
   memberFixtureBooking,
@@ -58,6 +60,7 @@ Future<void> showMemberOptionsMenu({
     MemberOptionsAction.welcome => Colors.green,
     MemberOptionsAction.membershipDetails => Colors.cyan,
     MemberOptionsAction.accountSecurity => Colors.blueGrey,
+    MemberOptionsAction.awayDates => Colors.deepPurple,
     MemberOptionsAction.volunteerLists => Colors.green,
     MemberOptionsAction.bookings => Colors.teal,
     MemberOptionsAction.memberFixtureBooking => Colors.teal,
@@ -168,6 +171,7 @@ Future<void> showMemberOptionsMenu({
         Icons.badge_outlined,
         'Membership Details',
       ),
+      item(MemberOptionsAction.awayDates, Icons.event_busy, "I'm away"),
       item(
         MemberOptionsAction.accountSecurity,
         Icons.security_outlined,
@@ -259,6 +263,7 @@ Future<void> showMemberOptionsMenu({
       clubName: clubName,
     ),
     MemberOptionsAction.scorecards => const ScorecardsScreen(),
+    MemberOptionsAction.awayDates => const DiaryAwayPage(),
     MemberOptionsAction.accountSecurity => const AccountSecurityScreen(),
     MemberOptionsAction.volunteerLists => MemberMailingListsScreen(
       clubId: clubId,
@@ -282,4 +287,6 @@ Future<void> showMemberOptionsMenu({
   await Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => page));
+  if (action == MemberOptionsAction.awayDates && onRefresh != null)
+    await onRefresh();
 }

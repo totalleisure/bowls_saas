@@ -46,6 +46,11 @@ final data = CompetitionData(
 );
 
 class FakeArrangement extends CompetitionArrangementRepository {
+  @override
+  Future<bool> confirmAway(
+    BuildContext context,
+    CompetitionBookingChoice choice,
+  ) async => true;
   FakeArrangement()
     : super(
         SupabaseClient(

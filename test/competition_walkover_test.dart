@@ -86,7 +86,7 @@ void main() {
         find.textContaining('Choose the winning entry and reason'),
         findsOneWidget,
       );
-      await t.tap(find.byType(DropdownButtonFormField<String>).at(1));
+      await t.tap(find.byType(DropdownButtonFormField<String>).first);
       await t.pumpAndSettle();
       await t.tap(find.text('Alex / Partner').last);
       await t.pumpAndSettle();

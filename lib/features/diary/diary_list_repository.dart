@@ -1,3 +1,4 @@
+import '../fixtures/team_response_strip.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/date_format.dart';
 
@@ -9,7 +10,9 @@ const diaryMaintenanceType = <String, dynamic>{
   'tags': <String>[],
   'colour_scheme': {'background_hex': '#ECEFF1', 'foreground_hex': '#263238'},
 };
-const diaryFixtureSelection = '''
+const diaryFixtureSelection =
+    '''
+  $teamResponseSelection,
   id, club_id, notes, start_at, end_at, cancelled_at, is_home, section,
   team_id, team_name, opponent_name, venue_id, opponent_venue_id,
   captain_member_profile_id, vice_captain_member_profile_id,

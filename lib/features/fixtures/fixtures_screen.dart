@@ -35,6 +35,7 @@ const _fixtureListColumns =
     'team:teams(name), '
     'venue:venues!fixtures_venue_id_fkey(name), '
     'opponent_venue:venues!fixtures_opponent_venue_id_fkey(name), '
+    '$teamResponseSelection, '
     'fixture_rinks(format), '
     'green_areas(name, discipline, orientation_mode)';
 
@@ -297,45 +298,47 @@ class _FixturesScreenState extends State<FixturesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ClubPageBackground(child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: true, // 👈 helps, but not enough alone
-        leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.of(context).pop(),
+    return ClubPageBackground(
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: true, // 👈 helps, but not enough alone
+          leading: Navigator.of(context).canPop()
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => Navigator.of(context).pop(),
+                )
+              : null,
+          title: Text(
+            widget.memberBookingsOnly
+                ? 'My Fixture Bookings and Competitions'
+                : 'Fixtures',
+          ),
+          actions: <Widget>[
+            IconButton(
+              icon: Icon(_showPast ? Icons.visibility_off : Icons.visibility),
+              tooltip: _showPast ? 'Hide past fixtures' : 'Show past fixtures',
+              onPressed: () {
+                setState(() => _showPast = !_showPast);
+                _load();
+              },
+            ),
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          ],
+        ),
+
+        floatingActionButton: _canWrite
+            ? FloatingActionButton(
+                onPressed: _createFixture,
+                child: const Icon(Icons.add),
               )
             : null,
-        title: Text(
-          widget.memberBookingsOnly
-              ? 'My Fixture Bookings and Competitions'
-              : 'Fixtures',
-        ),
-        actions: <Widget>[
-          IconButton(
-            icon: Icon(_showPast ? Icons.visibility_off : Icons.visibility),
-            tooltip: _showPast ? 'Hide past fixtures' : 'Show past fixtures',
-            onPressed: () {
-              setState(() => _showPast = !_showPast);
-              _load();
-            },
-          ),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-        ],
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? Center(child: Text('Error: $_error'))
+            : _buildGroupedFixtureList(),
       ),
-
-      floatingActionButton: _canWrite
-          ? FloatingActionButton(
-              onPressed: _createFixture,
-              child: const Icon(Icons.add),
-            )
-          : null,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? Center(child: Text('Error: $_error'))
-          : _buildGroupedFixtureList(),
-    ));
+    );
   }
 
   Widget _buildGroupedFixtureList() {

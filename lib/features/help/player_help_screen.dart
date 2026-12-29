@@ -1,3 +1,4 @@
+import 'video_guides_screen.dart';
 import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 import 'package:flutter/material.dart';
 import 'admin_help_screen.dart';
@@ -42,8 +43,12 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
     );
   }
 
-  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
-    MediaQuery.sizeOf(context), branding: 2, auth: false);
+  String _backgroundImageForWidth(BuildContext context) =>
+      builtinBackgroundForSize(
+        MediaQuery.sizeOf(context),
+        branding: 2,
+        auth: false,
+      );
 
   Widget _buildSection({
     required GlobalKey key,
@@ -179,7 +184,10 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
         children: [
           Positioned.fill(
             child: Image(
-              image: appBackgroundProvider(context, _backgroundImageForWidth(context)),
+              image: appBackgroundProvider(
+                context,
+                _backgroundImageForWidth(context),
+              ),
               fit: BoxFit.cover,
               color: Colors.black.withValues(alpha: 0.45),
               colorBlendMode: BlendMode.darken,
@@ -224,6 +232,26 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                         'This guide explains how to use the Bowls App from a player\'s point of view. You can scroll through the full guide or jump straight to any topic below.',
                       ),
                       const SizedBox(height: 8),
+                      Card(
+                        color: const Color(0xffe9e1fa),
+                        child: ListTile(
+                          key: const Key('open-video-guides'),
+                          leading: const Icon(
+                            Icons.ondemand_video,
+                            color: Color(0xff6650a4),
+                          ),
+                          title: const Text('Video guides'),
+                          subtitle: const Text(
+                            'Browse all the short guides and full walkthroughs. Play videos here or download them for offline viewing.',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const VideoGuidesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
                       _topicButton("1. Getting Started", _topic1Key),
                       _topicButton("2. Options and Navigation", _topic2Key),
                       _topicButton(
@@ -313,7 +341,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "Dashboard, Monthly Diary and Diary List switch your current view. The current view is omitted from the drop-down. Switching views does not change your saved starting screen. Refresh Screen reloads the current view.",
                     ),
                     _bullet(
-                      "Starting screen chooses the view to open next time you enter the club.",
+                      "Starting screen chooses the view to open next time you enter the club. Untick Show Next Match at start-up to stop the automatic reminder, then choose Save. You can still open Next match yourself. This choice is saved for your account and club on this device.",
                     ),
                     _bullet(
                       "Membership Details opens the membership directory and details available to you. Respect members’ contact-sharing preferences.",
@@ -573,10 +601,10 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                       "If an email includes a calendar attachment, add it using your calendar app if wanted. Adding or updating a calendar entry is not acceptance of your team place. Check current dates and venue in the App before travelling.",
                     ),
                     _bullet(
-                      "Use Options → Notifications, or the Dashboard notification bell, for in-app messages. Open a relevant message to review the fixture.",
+                      "Options → Notifications opens Active and History. Mark read, Dismiss, Undo and Restore manage your list; the three-dot menu offers bulk read and dismissal. These actions do not accept a selection. Closed marker requests move to History and have no Open fixture button. Respond to their request email; volunteering is not an appointment. Delivery reports are administrator-only.",
                     ),
                     _bullet(
-                      "Opening a notification can mark it read; that is not acceptance of a match place. You still need to use the fixture’s response controls. The current Notifications screen has no archive, bin or bulk-cleanup controls.",
+                      "Mark read removes the unread indicator. Dismiss moves a notice to History, with Undo; Restore reverses a manual dismissal. A closed request can remain in History after restoration. None of these actions accepts a match place or changes a fixture.",
                     ),
                     _bullet(
                       "Selection, reserves, confirmed changes, cancellations and rescheduling can generate messages. Email depends on the club’s settings, your address and delivery status.",
@@ -592,7 +620,7 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                   title: "10. Membership, Account and Volunteer Lists",
                   children: [
                     _bullet(
-                      "Options → Membership Details opens the membership information available to you. Keep your own contact details accurate and review any contact-sharing choices.",
+                      "Options → Membership Details opens the membership information available to you. Keep your own contact details accurate and review any contact-sharing choices. In any Diary view, choose I’m away, select the first and last whole day and Save dates. The dates appear in your personal diary and apply across your clubs. You cannot sign up for a fixture on those days; team availability is automatically Not available. Existing team places stay in place, so tell your captain. Change or Remove dates from the same screen. Removal lets you sign up again but does not silently restore previous availability. If you create a fixture on an away date, Create anyway leaves your absence dates unchanged.",
                     ),
                     _bullet(
                       "Options → Account and Security → Change login email asks for your current password and the new address. Complete the confirmation-code step sent to the new address. Editing a contact field is not a substitute for changing your login email.",
@@ -666,6 +694,12 @@ class _PlayerHelpScreenState extends State<PlayerHelpScreen> {
                     ),
                     _bullet(
                       "Use the competition result or scorecard controls offered to you after play. Check the score and winner carefully. Submission is not final administrator confirmation or automatic proof that the next round is ready. Contact the competition administrator about corrections, player replacements or a walkover.",
+                    ),
+                    _bullet(
+                      "When enabled by your club, competition reminders start within seven days of the round deadline. Both sides receive arranging or missing-result reminders; the Secretary reviews overdue or held matches. A daily check does not mean a daily repeat email. Contact the Secretary if you cannot meet the deadline.",
+                    ),
+                    _bullet(
+                      "For a wrong recorded result, give the competition, round, players, correct scores and scorecard to a Club Admin. Correct result is admin-only and checks the next round before saving. Affected players and people given the earlier information receive correction emails. Follow the corrected result; old printed draws and emails do not update themselves.",
                     ),
                   ],
                 ),

@@ -235,6 +235,10 @@ class _CompetitionArrangementScreenState
       error = null;
     });
     try {
+      if (!await repo.confirmAway(context, selected)) {
+        if (mounted) setState(() => saving = false);
+        return;
+      }
       final id = await repo.book(widget.match['id'].toString(), selected);
       if (mounted)
         setState(() {

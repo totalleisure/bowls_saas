@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import '../diary/absences/diary_away.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/date_format.dart';
 import 'competition_repository.dart';
@@ -71,6 +73,16 @@ class CompetitionArrangementRepository {
         'p_end_at': clubTimeToUtc(end).toIso8601String(),
       },
     ),
+  );
+
+  Future<bool> confirmAway(
+    BuildContext context,
+    CompetitionBookingChoice choice,
+  ) => confirmAwayBooking(
+    context,
+    client,
+    clubTimeToUtc(choice.start),
+    clubTimeToUtc(choice.end),
   );
 
   Future<String> book(String matchId, CompetitionBookingChoice choice) async =>

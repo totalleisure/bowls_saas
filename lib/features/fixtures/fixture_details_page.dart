@@ -1,3 +1,5 @@
+import 'fixture_heading.dart';
+import '../diary/absences/diary_away.dart';
 import 'member_fixture_workflow.dart';
 import 'fixture_availability_service.dart';
 import 'widgets/fixture_deletion_summary.dart';
@@ -6,6 +8,7 @@ import 'widgets/fixture_time_picker.dart';
 import '../competitions/widgets/competition_deadline_warning.dart';
 import '../scorecards/fixture_scorecard_screen.dart';
 import 'widgets/preselect_leave_guard.dart';
+import 'widgets/external_preselect_name_dialog.dart';
 import '../competitions/screens/competition_fixture_management_screen.dart';
 import 'widgets/fixture_information_dialog.dart';
 import 'widgets/fixture_timing_controls.dart';
@@ -1340,44 +1343,15 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
       position: position,
     );
 
-    final controller = TextEditingController(
-      text: (existing?['display_name'] ?? '').toString(),
-    );
-
     final value = await showDialog<String?>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: '$roleLabel name',
-            hintText: 'Enter an external ${roleLabel.toLowerCase()} name',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          if (existing != null)
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, ''),
-              child: const Text('Clear'),
-            ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('Use name'),
-          ),
-        ],
+      builder: (dialogContext) => ExternalPreselectNameDialog(
+        title: title,
+        roleLabel: roleLabel,
+        initialName: (existing?['display_name'] ?? '').toString(),
+        canClear: existing != null,
       ),
     );
-
-    controller.dispose();
 
     if (!mounted || value == null) return;
 
@@ -3624,6 +3598,23 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
 
     try {
       final client = Supabase.instance.client;
+      if (acceptance == 'accepted') {
+        final dates =
+            await client.rpc(
+                  'my_diary_absence_dates',
+                  params: {
+                    'p_start': _fixture?['start_at'],
+                    'p_end': _fixture?['end_at'],
+                  },
+                )
+                as List;
+        if (!mounted) return;
+        if (dates.isNotEmpty) {
+          setState(() => _myTeamSelectionStatus = previous);
+          await showAwaySignupBlocked(context, acceptingSelection: true);
+          return;
+        }
+      }
       final myId = (await client.rpc('my_member_profile_id')).toString();
       final teamSelectionId = _currentTeamSelectionId();
 
@@ -3654,6 +3645,12 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _myTeamSelectionStatus = previous);
+      if (e is PostgrestException &&
+          e.code == '23514' &&
+          e.message.contains('recorded an absence')) {
+        await showAwaySignupBlocked(context, acceptingSelection: true);
+        return;
+      }
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to respond: $e')));
@@ -6209,11 +6206,12 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
                       ).formatFullDate(date.date),
                     ),
                     subtitle: Text(
-                      venue == null
-                          ? (_isEventStyleFixture
-                                ? 'Club event'
-                                : 'Internal fixture')
-                          : '${date.isHome ? 'Home' : 'Away'} against $venue',
+                      repeatFixtureHeading(
+                        isEvent: _isEventStyleFixture,
+                        isInternal: _selectedCompetitionIsInternal,
+                        isHome: date.isHome,
+                        opponent: venue,
+                      ),
                     ),
                   );
                 }).toList(),
@@ -6463,9 +6461,8 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
     final matchHeader = isEventStyleFixture
         ? (displayFixtureLabel.isNotEmpty ? displayFixtureLabel : 'Event')
         : isPreselectFixture
-        ? (displayFixtureLabel.isNotEmpty
-              ? 'Internal $displayFixtureLabel'
-              : 'Internal Fixture')
+        ? preselectFixtureHeading(displayFixtureLabel,
+            isInternal: isInternalFixtureType)
         : fixtureTitleUnified(fixture, myClubName: myClubName);
 
     final fixtureTeamName =
@@ -6785,11 +6782,14 @@ class _FixtureDetailsPageState extends State<FixtureDetailsPage> {
                                   ),
                                 ),
                               ),
-                            if (isPublished &&
-                                canViewTeam &&
+                            if ((canManageTeam ||
+                                    (isPublished && canViewTeam)) &&
                                 !isOpenSessionFixture &&
                                 !_usesSimpleBookingWorkflow)
                               OutlinedButton.icon(
+                                key: const ValueKey(
+                                  'fixture-header-team-action',
+                                ),
                                 onPressed: _openTeamFromFixture,
                                 icon: const Icon(Icons.groups_outlined),
                                 label: Text(
@@ -7525,6 +7525,15 @@ class _RescheduleFixturePageState extends State<_RescheduleFixturePage> {
     });
 
     try {
+      if (!await confirmAwayBooking(
+        context,
+        Supabase.instance.client,
+        clubTimeToUtc(_startAtLocal),
+        clubTimeToUtc(_endAtLocal),
+      )) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       final rpcName = widget.cancelBeforeReschedule
           ? 'cancel_and_reschedule_fixture_safe'
           : 'reschedule_cancelled_fixture_safe';

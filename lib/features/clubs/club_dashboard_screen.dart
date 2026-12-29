@@ -1,3 +1,4 @@
+import 'next_match_start_preference.dart';
 import 'package:bowls_saas/core/widgets/club_page_background.dart';
 import '../fixtures/fixture_availability_service.dart';
 import '../competitions/competition_repository.dart';
@@ -820,6 +821,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
               'id, club_id, notes, start_at, is_home, section, rinks_required, players_per_rink, '
               'requires_rsvp, team_id, team_name, cancelled_at, competition_type_id, '
               'captain_member_profile_id, vice_captain_member_profile_id, '
+              '$teamResponseSelection, '
               'fixture_rinks(format, players_per_rink), '
               'competition_type:competition_types!fixtures_competition_type_id_fkey('
               'id, name, is_internal, selection_mode, uses_rinks, tags, '
@@ -861,6 +863,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
               'team:teams(name), '
               'green_areas(name, discipline, orientation_mode), '
               'ts:team_selections(status), '
+              '$teamResponseSelection, '
               'competition_type_id, '
               'competition_type:competition_types!fixtures_competition_type_id_fkey('
               'id, name, is_internal, selection_mode, uses_rinks, tags, '
@@ -877,6 +880,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
               '  fixture:fixtures!inner('
               '    id, club_id, notes, start_at, is_home, section, rinks_required, players_per_rink, cancelled_at, '
               '    requires_rsvp, team_id, team_name, venue_id, opponent_venue_id, green_area_id, '
+              '    $teamResponseSelection, '
               '    fixture_rinks(format, players_per_rink), '
               '    competition_type_id, '
               '    competition_type:competition_types!fixtures_competition_type_id_fkey('
@@ -1306,11 +1310,15 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
       // never written to Supabase.
       await _loadDeviceLocationIfUseful();
 
+      final showNextMatch = await NextMatchStartPreference.load(
+        Supabase.instance.client.auth.currentUser?.id,
+        widget.clubId,
+      );
       if (!mounted) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_shownNextFixturePopup && mounted) {
           _shownNextFixturePopup = true;
-          if (ModalRoute.of(context)?.isCurrent ?? true) {
+          if (showNextMatch && (ModalRoute.of(context)?.isCurrent ?? true)) {
             _showNextFixturePopup();
           }
         }
@@ -1375,16 +1383,12 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
   Future<void> _loadUnreadNotificationCount({String? memberProfileId}) async {
     try {
       final client = Supabase.instance.client;
-      final myId =
-          memberProfileId ??
-          _currentMemberId ??
-          (await client.rpc('my_member_profile_id')).toString();
-
-      final rows = await client
-          .from('app_notifications')
-          .select('id')
-          .eq('member_profile_id', myId)
-          .eq('is_read', false);
+      final centre = Map<String, dynamic>.from(
+        await client.rpc('get_notification_centre') as Map,
+      );
+      final rows = (centre['rows'] as List).where(
+        (row) => row['is_read'] != true && row['history_reason'] == null,
+      );
 
       if (!mounted) return;
 
@@ -1655,469 +1659,474 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen>
     //    debugPrint('Dashboard build filter: $_filter');
     //    debugPrint('Dashboard build filter isDefault: ${_filter.isDefault}');
 
-    return ClubPageBackground(child: Scaffold(
-      floatingActionButton: GestureDetector(
-        onLongPress: _filter.isDefault ? null : _clearFilter,
-        child: FloatingActionButton.extended(
-          backgroundColor: _filter.isDefault ? Colors.grey : Colors.red,
-          icon: const Icon(Icons.filter_alt),
-          label: Text(_filter.isDefault ? 'Filter' : 'Filtered'),
-          onPressed: _openFilter,
+    return ClubPageBackground(
+      child: Scaffold(
+        floatingActionButton: GestureDetector(
+          onLongPress: _filter.isDefault ? null : _clearFilter,
+          child: FloatingActionButton.extended(
+            backgroundColor: _filter.isDefault ? Colors.grey : Colors.red,
+            icon: const Icon(Icons.filter_alt),
+            label: Text(_filter.isDefault ? 'Filter' : 'Filtered'),
+            onPressed: _openFilter,
+          ),
         ),
-      ),
-      appBar: AppBar(
-        title: Text(widget.clubName),
-        actions: _dashboardAppBarActions(context, [
-          IconButton(
-            tooltip: 'User Guide',
-            icon: const Icon(Icons.fiber_manual_record_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      PlayerHelpScreen(showAdminGuide: _isClubAdmin),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Month Overview',
-            icon: const Icon(Icons.calendar_month),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => MonthOverviewScreen(
-                    clubId: widget.clubId,
-                    clubName: widget.clubName ?? 'Club Diary',
-                    initialDate: DateTime.now(),
-                  ),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Next match',
-            icon: const Icon(Icons.info_outline),
-            onPressed: _showNextFixturePopup,
-          ),
-          if (_canWrite)
+        appBar: AppBar(
+          title: Text(widget.clubName),
+          actions: _dashboardAppBarActions(context, [
             IconButton(
-              tooltip: 'My Fixture Bookings and Competitions',
-              icon: const Icon(Icons.event_available),
-              onPressed: () async {
-                final changed = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (_) => FixturesScreen(
-                      clubId: widget.clubId,
-                      clubName: widget.clubName,
-                      memberBookingsOnly: true,
-                    ),
-                  ),
-                );
-
-                if (changed == true) {
-                  await _load();
-                }
-              },
-            ),
-
-          if (canAccessAdmin)
-            IconButton(
-              tooltip: 'Admin',
-              icon: const Icon(Icons.settings),
+              tooltip: 'User Guide',
+              icon: const Icon(Icons.fiber_manual_record_outlined),
               onPressed: () {
-                Navigator.push(
-                  context,
+                Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => ClubHomeScreen(
+                    builder: (_) =>
+                        PlayerHelpScreen(showAdminGuide: _isClubAdmin),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              tooltip: 'Month Overview',
+              icon: const Icon(Icons.calendar_month),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => MonthOverviewScreen(
                       clubId: widget.clubId,
-                      clubName: widget.clubName,
+                      clubName: widget.clubName ?? 'Club Diary',
+                      initialDate: DateTime.now(),
                     ),
                   ),
                 );
               },
             ),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NotificationsPage()),
-              );
-              await _loadUnreadNotificationCount();
-            },
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications),
-                if (_unreadNotificationCount > 0)
-                  Positioned(
-                    right: -6,
-                    top: -4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 18,
-                        minHeight: 18,
-                      ),
-                      child: Text(
-                        _unreadNotificationCount > 99
-                            ? '99+'
-                            : '$_unreadNotificationCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-              ],
+            IconButton(
+              tooltip: 'Next match',
+              icon: const Icon(Icons.info_outline),
+              onPressed: _showNextFixturePopup,
             ),
-          ),
-          IconButton(
-            tooltip: 'Refresh Screen',
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            tooltip: 'Options',
-            onPressed: _openMemberOptions,
-          ),
-        ]),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? Center(child: Text('Error: $_error'))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-              children: [
-                _buildActiveFilterSummary(),
-                _buildSectionHeader('Competitions to be Arranged'),
-                const SizedBox(height: 6),
-                if (_competitionsToArrange.isEmpty)
-                  _buildEmptyState(
-                    '   No competition matches awaiting arrangement.',
-                  )
-                else
-                  for (final item in _competitionsToArrange)
-                    CompetitionArrangementCard(
-                      data: item.data,
-                      match: item.match,
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => CompetitionArrangementScreen(
-                              data: item.data,
-                              match: item.match,
-                            ),
+            if (_canWrite)
+              IconButton(
+                tooltip: 'My Fixture Bookings and Competitions',
+                icon: const Icon(Icons.event_available),
+                onPressed: () async {
+                  final changed = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => FixturesScreen(
+                        clubId: widget.clubId,
+                        clubName: widget.clubName,
+                        memberBookingsOnly: true,
+                      ),
+                    ),
+                  );
+
+                  if (changed == true) {
+                    await _load();
+                  }
+                },
+              ),
+
+            if (canAccessAdmin)
+              IconButton(
+                tooltip: 'Admin',
+                icon: const Icon(Icons.settings),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ClubHomeScreen(
+                        clubId: widget.clubId,
+                        clubName: widget.clubName,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationsPage()),
+                );
+                await _loadUnreadNotificationCount();
+              },
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.notifications),
+                  if (_unreadNotificationCount > 0)
+                    Positioned(
+                      right: -6,
+                      top: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 18,
+                          minHeight: 18,
+                        ),
+                        child: Text(
+                          _unreadNotificationCount > 99
+                              ? '99+'
+                              : '$_unreadNotificationCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
                           ),
-                        );
-                        if (mounted) await _load();
-                      },
-                    ),
-                _buildSectionDivider(),
-                _buildSectionHeader('Your upcoming competition fixtures'),
-                const SizedBox(height: 6),
-                if (_arrangedCompetitionFixtures.isEmpty)
-                  _buildEmptyState('   No upcoming competition fixtures.')
-                else
-                  for (final fixture in _arrangedCompetitionFixtures)
-                    _buildFixtureCard(
-                      fixture: fixture,
-                      title: fixtureTitleUnified(
-                        fixture,
-                        myClubName: _myClubName,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      subtitle: fixtureSubtitleUnified(fixture),
-                      trailing: _buildResponsePill(
-                        label: switch (fixture['_competitionAcceptance']) {
-                          'accepted' => 'Accepted',
-                          'declined' => 'Declined',
-                          _ => 'Pending',
+                    ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh Screen',
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Options',
+              onPressed: _openMemberOptions,
+            ),
+          ]),
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? Center(child: Text('Error: $_error'))
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                children: [
+                  _buildActiveFilterSummary(),
+                  _buildSectionHeader('Competitions to be Arranged'),
+                  const SizedBox(height: 6),
+                  if (_competitionsToArrange.isEmpty)
+                    _buildEmptyState(
+                      '   No competition matches awaiting arrangement.',
+                    )
+                  else
+                    for (final item in _competitionsToArrange)
+                      CompetitionArrangementCard(
+                        data: item.data,
+                        match: item.match,
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CompetitionArrangementScreen(
+                                data: item.data,
+                                match: item.match,
+                              ),
+                            ),
+                          );
+                          if (mounted) await _load();
                         },
-                        backgroundColor:
-                            switch (fixture['_competitionAcceptance']) {
-                              'accepted' => Colors.green,
-                              'declined' => Colors.red,
-                              _ => Colors.orange.shade100,
-                            },
-                        foregroundColor:
-                            fixture['_competitionAcceptance'] == 'pending'
-                            ? Colors.orange.shade900
-                            : Colors.white,
                       ),
-                      actionHint: 'Tap to view details',
-                      onTap: () => _openFixtureById(fixture['id'].toString()),
-                    ),
-                _buildSectionDivider(),
-                _buildSectionHeader('Fixtures needing your Acceptance'),
-                const SizedBox(height: 6),
-                if (_needsAcceptance.isEmpty)
-                  _buildEmptyState('   Nothing waiting for you.')
-                else
-                  ..._needsAcceptance.map((r) {
-                    final ts = r['team_selections'] as Map<String, dynamic>?;
-                    final fx = ts?['fixture'] as Map<String, dynamic>?;
+                  _buildSectionDivider(),
+                  _buildSectionHeader('Your upcoming competition fixtures'),
+                  const SizedBox(height: 6),
+                  if (_arrangedCompetitionFixtures.isEmpty)
+                    _buildEmptyState('   No upcoming competition fixtures.')
+                  else
+                    for (final fixture in _arrangedCompetitionFixtures)
+                      _buildFixtureCard(
+                        fixture: fixture,
+                        title: fixtureTitleUnified(
+                          fixture,
+                          myClubName: _myClubName,
+                        ),
+                        subtitle: fixtureSubtitleUnified(fixture),
+                        trailing: _buildResponsePill(
+                          label: switch (fixture['_competitionAcceptance']) {
+                            'accepted' => 'Accepted',
+                            'declined' => 'Declined',
+                            _ => 'Pending',
+                          },
+                          backgroundColor:
+                              switch (fixture['_competitionAcceptance']) {
+                                'accepted' => Colors.green,
+                                'declined' => Colors.red,
+                                _ => Colors.orange.shade100,
+                              },
+                          foregroundColor:
+                              fixture['_competitionAcceptance'] == 'pending'
+                              ? Colors.orange.shade900
+                              : Colors.white,
+                        ),
+                        actionHint: 'Tap to view details',
+                        onTap: () => _openFixtureById(fixture['id'].toString()),
+                      ),
+                  _buildSectionDivider(),
+                  _buildSectionHeader('Fixtures needing your Acceptance'),
+                  const SizedBox(height: 6),
+                  if (_needsAcceptance.isEmpty)
+                    _buildEmptyState('   Nothing waiting for you.')
+                  else
+                    ..._needsAcceptance.map((r) {
+                      final ts = r['team_selections'] as Map<String, dynamic>?;
+                      final fx = ts?['fixture'] as Map<String, dynamic>?;
 
-                    if (fx == null) return const SizedBox.shrink();
+                      if (fx == null) return const SizedBox.shrink();
 
-                    final acceptance = (r['acceptance'] ?? '')
-                        .toString()
-                        .trim()
-                        .toLowerCase();
+                      final acceptance = (r['acceptance'] ?? '')
+                          .toString()
+                          .trim()
+                          .toLowerCase();
 
-                    Widget trailing;
-                    if (acceptance == 'accepted') {
-                      trailing = _buildResponsePill(
-                        label: 'Accepted',
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
+                      Widget trailing;
+                      if (acceptance == 'accepted') {
+                        trailing = _buildResponsePill(
+                          label: 'Accepted',
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                        );
+                      } else if (acceptance == 'declined') {
+                        trailing = _buildResponsePill(
+                          label: 'Declined',
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        );
+                      } else {
+                        trailing = _buildResponsePill(
+                          label: 'Pending',
+                          backgroundColor: Colors.orange.shade100,
+                          foregroundColor: Colors.orange.shade900,
+                        );
+                      }
+
+                      final title = fixtureTitleUnified(
+                        fx,
+                        myClubName: _myClubName,
                       );
-                    } else if (acceptance == 'declined') {
-                      trailing = _buildResponsePill(
-                        label: 'Declined',
-                        backgroundColor: Colors.red,
-                        foregroundColor: Colors.white,
+                      final subtitle = fixtureSubtitleUnified(fx);
+
+                      return _buildFixtureCard(
+                        fixture: fx,
+                        title: title,
+                        subtitle: subtitle,
+                        actionHint: 'Tap to accept or decline',
+                        trailing: trailing,
+                        onTap: () =>
+                            _openFixtureById(fx['id']?.toString() ?? ''),
                       );
-                    } else {
-                      trailing = _buildResponsePill(
-                        label: 'Pending',
-                        backgroundColor: Colors.orange.shade100,
-                        foregroundColor: Colors.orange.shade900,
+                    }),
+
+                  _buildSectionDivider(),
+                  _buildSectionHeader('Fixtures you have Accepted (upcoming)'),
+                  const SizedBox(height: 6),
+
+                  if (_upcomingAccepted.isEmpty)
+                    _buildEmptyState('   No upcoming accepted fixtures.')
+                  else
+                    ..._upcomingAccepted.map((f) {
+                      final title = fixtureTitleUnified(
+                        f,
+                        myClubName: _myClubName,
                       );
-                    }
+                      final subtitle = fixtureSubtitleUnified(f);
+                      final venue = _physicalVenueForFixture(f);
+                      final distanceText = _distanceTextForFixture(f);
+                      final canNavigate =
+                          venue != null &&
+                          VenueActionsService.canNavigate(venue);
+                      final foregroundColor =
+                          _fixtureTypeForegroundColor(f) ?? Colors.black87;
 
-                    final title = fixtureTitleUnified(
-                      fx,
-                      myClubName: _myClubName,
-                    );
-                    final subtitle = fixtureSubtitleUnified(fx);
-
-                    return _buildFixtureCard(
-                      fixture: fx,
-                      title: title,
-                      subtitle: subtitle,
-                      actionHint: 'Tap to accept or decline',
-                      trailing: trailing,
-                      onTap: () => _openFixtureById(fx['id']?.toString() ?? ''),
-                    );
-                  }),
-
-                _buildSectionDivider(),
-                _buildSectionHeader('Fixtures you have Accepted (upcoming)'),
-                const SizedBox(height: 6),
-
-                if (_upcomingAccepted.isEmpty)
-                  _buildEmptyState('   No upcoming accepted fixtures.')
-                else
-                  ..._upcomingAccepted.map((f) {
-                    final title = fixtureTitleUnified(
-                      f,
-                      myClubName: _myClubName,
-                    );
-                    final subtitle = fixtureSubtitleUnified(f);
-                    final venue = _physicalVenueForFixture(f);
-                    final distanceText = _distanceTextForFixture(f);
-                    final canNavigate =
-                        venue != null && VenueActionsService.canNavigate(venue);
-                    final foregroundColor =
-                        _fixtureTypeForegroundColor(f) ?? Colors.black87;
-
-                    return _buildFixtureCard(
-                      fixture: f,
-                      title: title,
-                      subtitle: subtitle,
-                      actionHint: distanceText,
-                      trailing: canNavigate
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip:
-                                      'Navigate to ${VenueActionsService.text(venue['name'])}',
-                                  onPressed: () => _navigateToFixtureVenue(f),
-                                  icon: Icon(
-                                    Icons.directions,
+                      return _buildFixtureCard(
+                        fixture: f,
+                        title: title,
+                        subtitle: subtitle,
+                        actionHint: distanceText,
+                        trailing: canNavigate
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip:
+                                        'Navigate to ${VenueActionsService.text(venue['name'])}',
+                                    onPressed: () => _navigateToFixtureVenue(f),
+                                    icon: Icon(
+                                      Icons.directions,
+                                      color: foregroundColor,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right,
                                     color: foregroundColor,
                                   ),
-                                ),
-                                Icon(
-                                  Icons.chevron_right,
-                                  color: foregroundColor,
-                                ),
-                              ],
-                            )
-                          : null,
-                      onTap: () => _openFixtureById(f['id']?.toString() ?? ''),
-                    );
-                  }),
+                                ],
+                              )
+                            : null,
+                        onTap: () =>
+                            _openFixtureById(f['id']?.toString() ?? ''),
+                      );
+                    }),
 
-                _buildSectionDivider(),
-                _buildSectionHeader('Fixtures you can RSVP to:'),
-                const SizedBox(height: 6),
-                if (_toRsvp.isEmpty)
-                  _buildEmptyState('   No upcoming fixtures to RSVP.')
-                else
-                  ..._toRsvp.map((f) {
-                    final fixtureId = f['id']?.toString() ?? '';
-                    final myStatus = _myAvailabilityByFixtureId[fixtureId];
+                  _buildSectionDivider(),
+                  _buildSectionHeader('Fixtures you can RSVP to:'),
+                  const SizedBox(height: 6),
+                  if (_toRsvp.isEmpty)
+                    _buildEmptyState('   No upcoming fixtures to RSVP.')
+                  else
+                    ..._toRsvp.map((f) {
+                      final fixtureId = f['id']?.toString() ?? '';
+                      final myStatus = _myAvailabilityByFixtureId[fixtureId];
 
-                    return UnifiedFixtureCard(
-                      key: ValueKey('dashboard-rsvp-$fixtureId'),
-                      fixture: f,
-                      myClubName: _myClubName,
-                      onTap: () => _openFixtureById(fixtureId),
-                      responseBuilder: (foreground) => FixtureResponsePanel(
-                        embedded: true,
-                        foregroundColor: foreground,
-                        status: myStatus,
-                        onResponse: (status) =>
-                            _setTeamAvailability(fixtureId, status),
-                      ),
-                    );
-                  }),
+                      return UnifiedFixtureCard(
+                        key: ValueKey('dashboard-rsvp-$fixtureId'),
+                        fixture: f,
+                        myClubName: _myClubName,
+                        onTap: () => _openFixtureById(fixtureId),
+                        responseBuilder: (foreground) => FixtureResponsePanel(
+                          embedded: true,
+                          foregroundColor: foreground,
+                          status: myStatus,
+                          onResponse: (status) =>
+                              _setTeamAvailability(fixtureId, status),
+                        ),
+                      );
+                    }),
 
-                _buildSectionDivider(),
-                if (_fixturesManaging.isNotEmpty) ...[
-                  _buildSectionHeader('Fixtures you are managing'),
+                  _buildSectionDivider(),
+                  if (_fixturesManaging.isNotEmpty) ...[
+                    _buildSectionHeader('Fixtures you are managing'),
+                    const SizedBox(height: 6),
+
+                    ..._fixturesManaging.map((f) {
+                      final title = fixtureTitleUnified(
+                        f,
+                        myClubName: _myClubName,
+                      );
+                      final subtitle = fixtureSubtitleUnified(f);
+                      final fixtureId = f['id']?.toString() ?? '';
+
+                      final captainId = f['captain_member_profile_id']
+                          ?.toString();
+                      final viceCaptainId = f['vice_captain_member_profile_id']
+                          ?.toString();
+
+                      final roleLabel = captainId == _currentMemberId
+                          ? (_isEventStyleFixture(f) ? 'Organiser' : 'Captain')
+                          : viceCaptainId == _currentMemberId
+                          ? (_isEventStyleFixture(f)
+                                ? 'Deputy organiser'
+                                : 'Vice-captain')
+                          : 'Managing';
+
+                      return _buildFixtureCard(
+                        fixture: f,
+                        title: title,
+                        subtitle: subtitle,
+                        actionHint: roleLabel,
+                        trailing: _buildResponsePill(
+                          label: roleLabel,
+                          backgroundColor: Colors.blue.shade100,
+                          foregroundColor: Colors.blue.shade900,
+                        ),
+                        onTap: () => _openFixtureById(fixtureId),
+                      );
+                    }),
+                    _buildSectionDivider(),
+                  ],
+
+                  _buildSectionHeader('Fixtures Awaiting Team Selection'),
                   const SizedBox(height: 6),
 
-                  ..._fixturesManaging.map((f) {
-                    final title = fixtureTitleUnified(
-                      f,
-                      myClubName: _myClubName,
-                    );
-                    final subtitle = fixtureSubtitleUnified(f);
-                    final fixtureId = f['id']?.toString() ?? '';
+                  if (_awaitingSelection.isEmpty)
+                    _buildEmptyState(
+                      '   No upcoming Fixtures awaiting Team Selection.',
+                    )
+                  else
+                    ..._awaitingSelection.map((f) {
+                      final title = fixtureTitleUnified(
+                        f,
+                        myClubName: _myClubName,
+                      );
+                      final subtitle = fixtureSubtitleUnified(f);
+                      final fixtureId = f['id']?.toString() ?? '';
 
-                    final captainId = f['captain_member_profile_id']
-                        ?.toString();
-                    final viceCaptainId = f['vice_captain_member_profile_id']
-                        ?.toString();
+                      final competitionType =
+                          f['competition_type'] as Map<String, dynamic>?;
+                      final selectionMode =
+                          (competitionType?['selection_mode'] ?? '')
+                              .toString()
+                              .toLowerCase()
+                              .trim();
 
-                    final roleLabel = captainId == _currentMemberId
-                        ? (_isEventStyleFixture(f) ? 'Organiser' : 'Captain')
-                        : viceCaptainId == _currentMemberId
-                        ? (_isEventStyleFixture(f)
-                              ? 'Deputy organiser'
-                              : 'Vice-captain')
-                        : 'Managing';
+                      final myStatus = _myAvailabilityByFixtureId[fixtureId];
 
-                    return _buildFixtureCard(
-                      fixture: f,
-                      title: title,
-                      subtitle: subtitle,
-                      actionHint: roleLabel,
-                      trailing: _buildResponsePill(
-                        label: roleLabel,
-                        backgroundColor: Colors.blue.shade100,
-                        foregroundColor: Colors.blue.shade900,
-                      ),
-                      onTap: () => _openFixtureById(fixtureId),
-                    );
-                  }),
+                      Widget trailing;
+                      if (myStatus == 'yes') {
+                        trailing = _buildResponsePill(
+                          label: 'Available',
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                        );
+                      } else if (myStatus == 'no') {
+                        trailing = _buildResponsePill(
+                          label: 'Not available',
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        );
+                      } else {
+                        trailing = _buildResponsePill(
+                          label: 'No reply',
+                          backgroundColor: Colors.grey.shade300,
+                          foregroundColor: Colors.black87,
+                        );
+                      }
+
+                      return _buildAvailabilityFixtureCard(
+                        fixture: f,
+                        title: title,
+                        subtitle: subtitle,
+                        myStatus: myStatus,
+                        trailing: trailing,
+                        onTap: () => _openFixtureById(fixtureId),
+                        onAvailableTap: () =>
+                            _setTeamAvailability(fixtureId, 'yes'),
+                        onNotAvailableTap: () =>
+                            _setTeamAvailability(fixtureId, 'no'),
+                      );
+                    }),
+
                   _buildSectionDivider(),
+                  if (_openSessionsAndEvents.isNotEmpty) ...[
+                    _buildSectionHeader('Open Sessions and Events'),
+                    const SizedBox(height: 6),
+
+                    ..._openSessionsAndEvents.map((f) {
+                      final title = fixtureTitleUnified(
+                        f,
+                        myClubName: _myClubName,
+                      );
+                      final subtitle = fixtureSubtitleUnified(f);
+                      final fixtureId = f['id']?.toString() ?? '';
+
+                      return _buildFixtureCard(
+                        fixture: f,
+                        title: title,
+                        subtitle: subtitle,
+                        actionHint: 'Tap to view details',
+                        trailing: null,
+                        onTap: () => _openFixtureById(fixtureId),
+                      );
+                    }),
+                    _buildSectionDivider(),
+                  ],
                 ],
-
-                _buildSectionHeader('Fixtures Awaiting Team Selection'),
-                const SizedBox(height: 6),
-
-                if (_awaitingSelection.isEmpty)
-                  _buildEmptyState(
-                    '   No upcoming Fixtures awaiting Team Selection.',
-                  )
-                else
-                  ..._awaitingSelection.map((f) {
-                    final title = fixtureTitleUnified(
-                      f,
-                      myClubName: _myClubName,
-                    );
-                    final subtitle = fixtureSubtitleUnified(f);
-                    final fixtureId = f['id']?.toString() ?? '';
-
-                    final competitionType =
-                        f['competition_type'] as Map<String, dynamic>?;
-                    final selectionMode =
-                        (competitionType?['selection_mode'] ?? '')
-                            .toString()
-                            .toLowerCase()
-                            .trim();
-
-                    final myStatus = _myAvailabilityByFixtureId[fixtureId];
-
-                    Widget trailing;
-                    if (myStatus == 'yes') {
-                      trailing = _buildResponsePill(
-                        label: 'Available',
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
-                      );
-                    } else if (myStatus == 'no') {
-                      trailing = _buildResponsePill(
-                        label: 'Not available',
-                        backgroundColor: Colors.red,
-                        foregroundColor: Colors.white,
-                      );
-                    } else {
-                      trailing = _buildResponsePill(
-                        label: 'No reply',
-                        backgroundColor: Colors.grey.shade300,
-                        foregroundColor: Colors.black87,
-                      );
-                    }
-
-                    return _buildAvailabilityFixtureCard(
-                      fixture: f,
-                      title: title,
-                      subtitle: subtitle,
-                      myStatus: myStatus,
-                      trailing: trailing,
-                      onTap: () => _openFixtureById(fixtureId),
-                      onAvailableTap: () =>
-                          _setTeamAvailability(fixtureId, 'yes'),
-                      onNotAvailableTap: () =>
-                          _setTeamAvailability(fixtureId, 'no'),
-                    );
-                  }),
-
-                _buildSectionDivider(),
-                if (_openSessionsAndEvents.isNotEmpty) ...[
-                  _buildSectionHeader('Open Sessions and Events'),
-                  const SizedBox(height: 6),
-
-                  ..._openSessionsAndEvents.map((f) {
-                    final title = fixtureTitleUnified(
-                      f,
-                      myClubName: _myClubName,
-                    );
-                    final subtitle = fixtureSubtitleUnified(f);
-                    final fixtureId = f['id']?.toString() ?? '';
-
-                    return _buildFixtureCard(
-                      fixture: f,
-                      title: title,
-                      subtitle: subtitle,
-                      actionHint: 'Tap to view details',
-                      trailing: null,
-                      onTap: () => _openFixtureById(fixtureId),
-                    );
-                  }),
-                  _buildSectionDivider(),
-                ],
-              ],
-            ),
-    ));
+              ),
+      ),
+    );
   }
 }
 

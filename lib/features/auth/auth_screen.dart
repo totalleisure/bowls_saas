@@ -560,9 +560,10 @@ class _AuthScreenState extends State<AuthScreen> {
         _password.text.isEmpty)
       return;
     // iOS may fill only the password when the username is already present.
-    // Remember its origin for rejection handling even without auto-submitting.
+    // A saved password is enough to submit when an identifier is already present.
+    // Only native AutoFill reaches this callback; manual typing never submits.
     _selectedSavedLogin = true;
-    if (!hints.contains(AutofillHints.username) || _email.text.trim().isEmpty) {
+    if (_email.text.trim().isEmpty) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();

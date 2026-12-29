@@ -6,12 +6,14 @@ class CompetitionData {
   final CompetitionRow competition;
   final List<CompetitionRow> entries, rounds, matches;
   final Set<String> enteredMemberIds;
+  final List<CompetitionRow> qualifiers;
   const CompetitionData(
     this.competition,
     this.entries,
     this.rounds,
     this.matches, [
     this.enteredMemberIds = const {},
+    this.qualifiers = const [],
   ]);
 
   // A saved draw position is authoritative, regardless of transport row order.
@@ -84,6 +86,12 @@ class CompetitionData {
     final id = match['side_${side}_entry_id'] as String?;
     if (id != null) return entrant(id);
     if (match['side_${side}_kind'] == 'bye') return 'Bye';
+    if (match['side_${side}_group'] is num) {
+      final letter = String.fromCharCode(
+        64 + (match['side_${side}_group'] as num).toInt(),
+      );
+      return 'Group $letter · Qualifier ${match['side_${side}_position']}';
+    }
     final source = matches
         .where((m) => m['id'] == match['side_${side}_source_id'])
         .firstOrNull;
@@ -96,12 +104,25 @@ class CompetitionData {
     return '${round?['name'] ?? 'Round'} ${match['match_number']}';
   }
 
+  CompetitionRow? bookedFixture(CompetitionRow match) {
+    final fixture = match['fixture'];
+    if (fixture is! Map ||
+        fixture['id'] != match['fixture_id'] ||
+        fixture['id'] == null ||
+        fixture['cancelled_at'] != null ||
+        fixture['archived_at'] != null) {
+      return null;
+    }
+    return Map<String, dynamic>.from(fixture);
+  }
+
   String status(CompetitionRow match, {DateTime? now}) {
     final label = switch (match['status']) {
       'bye' => 'Bye',
       'completed' =>
         match['result_kind'] == 'walkover' ? 'Walkover (W/O)' : 'Completed',
       'result_pending' => 'Result pending confirmation',
+      'not_required' => 'Not required — group qualifiers confirmed',
       _ => match['fixture_id'] != null ? 'Fixture arranged' : 'To be arranged',
     };
     final round = rounds.where((r) => r['id'] == match['round_id']).firstOrNull;
@@ -109,7 +130,7 @@ class CompetitionData {
     final today = now ?? DateTime.now();
     if (deadline != null &&
         deadline.isBefore(DateTime(today.year, today.month, today.day)) &&
-        !['bye', 'completed'].contains(match['status'])) {
+        !['bye', 'completed', 'not_required'].contains(match['status'])) {
       return '$label · Overdue';
     }
     return label;
@@ -119,6 +140,150 @@ class CompetitionData {
 class CompetitionRepository {
   final SupabaseClient client;
   CompetitionRepository(this.client);
+
+  Future<List<CompetitionRow>> groupStandings(String id) async =>
+      List<CompetitionRow>.from(
+        await client.rpc(
+          'competition_group_standings',
+          params: {'p_competition_id': id},
+        ),
+      );
+  Future<List<CompetitionRow>> groupQualifiers(String id) async => await client
+      .from('competition_group_qualifiers')
+      .select()
+      .eq('competition_id', id);
+  Future<void> buildGroups(String id, List<String> order) async {
+    await client.rpc(
+      'build_competition_group_programme',
+      params: {'p_competition_id': id, 'p_entry_order': order},
+    );
+  }
+
+  Future<void> saveGroupAllocation(
+    String id,
+    List<String> order,
+    List<int> groups,
+  ) async {
+    await client.rpc(
+      'save_competition_group_allocation',
+      params: {
+        'p_competition_id': id,
+        'p_entry_order': order,
+        'p_group_numbers': groups,
+      },
+    );
+  }
+
+  Future<void> buildMixedGroups(
+    String id,
+    List<String> order,
+    List<int> groups,
+  ) async {
+    await client.rpc(
+      'build_mixed_competition_group_programme',
+      params: {
+        'p_competition_id': id,
+        'p_entry_order': order,
+        'p_group_numbers': groups,
+      },
+    );
+  }
+
+  Future<void> confirmGroupQualifiers(
+    String id,
+    int group,
+    List<String> entries,
+    String reason,
+  ) async {
+    await client.rpc(
+      'confirm_competition_group_qualifiers',
+      params: {
+        'p_competition_id': id,
+        'p_group': group,
+        'p_entries': entries,
+        'p_reason': reason,
+      },
+    );
+  }
+
+  Future<void> undoGroupQualification(
+    String id,
+    int group,
+    String reason,
+  ) async {
+    await client.rpc(
+      'undo_competition_group_qualification',
+      params: {'p_competition_id': id, 'p_group': group, 'p_reason': reason},
+    );
+  }
+
+  Future<void> groupResult(
+    String id,
+    int a,
+    int b,
+    int endsA,
+    int endsB, {
+    bool confirm = false,
+  }) async {
+    await client.rpc(
+      'record_competition_group_result',
+      params: {
+        'p_match_id': id,
+        'p_score_a': a,
+        'p_score_b': b,
+        'p_ends_a': endsA,
+        'p_ends_b': endsB,
+        'p_confirm': confirm,
+      },
+    );
+  }
+
+  Future<void> matchSchedule(String id, String label, String? date) async {
+    await client.rpc(
+      'update_competition_match_schedule',
+      params: {'p_match_id': id, 'p_label': label, 'p_planned_date': date},
+    );
+  }
+
+  Future<void> publishGroupsForReview(String id) async {
+    await client.rpc(
+      'publish_competition_group_review',
+      params: {'p_competition_id': id},
+    );
+  }
+
+  Future<void> groupDeadline(String roundId, String? date) async {
+    await client.rpc(
+      'update_competition_group_deadline',
+      params: {'p_round_id': roundId, 'p_play_by': date},
+    );
+  }
+
+  Future<void> discardGroupProgramme(String id) async {
+    await client.rpc(
+      'discard_competition_group_programme',
+      params: {'p_competition_id': id},
+    );
+  }
+
+  Future<void> correctGroupResult(
+    CompetitionRow match,
+    List<int> scores,
+    String reason,
+  ) async {
+    await client.rpc(
+      'correct_competition_group_result',
+      params: {
+        'p_match_id': match['id'],
+        'p_expected': {
+          for (final k in ['score_a', 'score_b', 'ends_a', 'ends_b', 'status'])
+            k: match[k],
+        },
+        'p_scores': scores,
+        'p_reason': reason,
+      },
+    );
+  }
 
   Future<CompetitionRow> reminderSettings(String clubId) async =>
       Map<String, dynamic>.from(
@@ -174,9 +339,11 @@ class CompetitionRepository {
 
   Future<List<CompetitionRow>> fixtureTypes(String clubId) async => await client
       .from('competition_types')
-      .select('id,name')
+      .select(
+        'id,name,colour_scheme:fixture_colour_schemes(background_hex,foreground_hex)',
+      )
       .eq('club_id', clubId)
-      .order('name');
+      .order('name', ascending: true);
 
   Future<void> removeEntry(String id) async {
     await client.rpc('remove_competition_entry', params: {'p_entry_id': id});
@@ -242,6 +409,77 @@ class CompetitionRepository {
       .order('season', ascending: false)
       .order('name');
 
+  /// Reads only the selected club's published draws, using the caller's RLS.
+  /// Page every table so a large season cannot silently hide later matches.
+  Future<List<CompetitionData>> resultSearchData(String clubId) async {
+    final competitions = <CompetitionRow>[];
+    for (var offset = 0; ; offset += 500) {
+      final page = await client
+          .from('club_competitions')
+          .select()
+          .eq('club_id', clubId)
+          .eq('status', 'published')
+          .order('id')
+          .range(offset, offset + 499);
+      competitions.addAll(page);
+      if (page.length < 500) break;
+    }
+    final result = <CompetitionData>[];
+    // Keep URL filters bounded for clubs retaining many seasons.
+    for (var start = 0; start < competitions.length; start += 40) {
+      final batch = competitions.skip(start).take(40).toList();
+      final ids = batch.map((c) => c['id'].toString()).toList();
+      Future<List<CompetitionRow>> read(String table, String fields) async {
+        final rows = <CompetitionRow>[];
+        for (var offset = 0; ; offset += 500) {
+          final page = await client
+              .from(table)
+              .select(fields)
+              .inFilter('competition_id', ids)
+              .order('competition_id')
+              .order(
+                table == 'competition_entry_members'
+                    ? 'member_profile_id'
+                    : 'id',
+              )
+              .range(offset, offset + 499);
+          rows.addAll(page);
+          if (page.length < 500) return rows;
+        }
+      }
+
+      final entries = await read('competition_entries', '*');
+      final rounds = await read('competition_rounds', '*');
+      final matches = await read('competition_draw_matches', '*');
+      final members = await read(
+        'competition_entry_members',
+        'competition_id,entry_id,member_profile_id,member:member_profiles(first_name,last_name)',
+      );
+      for (final entry in entries) {
+        entry['result_search_names'] = [
+          for (final member in members.where(
+            (m) => m['entry_id'] == entry['id'],
+          ))
+            if (member['member'] is Map)
+              '${member['member']['first_name'] ?? ''} ${member['member']['last_name'] ?? ''}'
+                  .trim(),
+        ];
+      }
+      for (final competition in batch) {
+        final id = competition['id'];
+        result.add(
+          CompetitionData(
+            competition,
+            entries.where((e) => e['competition_id'] == id).toList(),
+            rounds.where((r) => r['competition_id'] == id).toList(),
+            matches.where((m) => m['competition_id'] == id).toList(),
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
   Future<List<CompetitionRow>> myEntries(
     String memberId,
     List<String> competitionIds,
@@ -275,7 +513,9 @@ class CompetitionRepository {
         .order('round_number');
     final matches = await client
         .from('competition_draw_matches')
-        .select()
+        .select(
+          '*,fixture:fixtures!competition_draw_matches_fixture_id_fkey(id,start_at,cancelled_at,archived_at)',
+        )
         .eq('competition_id', id)
         .order('match_number');
     final memberIds = <String>{};
@@ -307,7 +547,17 @@ class CompetitionRepository {
       }
       if (page.length < 500) break;
     }
-    return CompetitionData(competition, entries, rounds, matches, memberIds);
+    final qualifiers = competition['structure'] == 'groups_knockout'
+        ? await groupQualifiers(id)
+        : <CompetitionRow>[];
+    return CompetitionData(
+      competition,
+      entries,
+      rounds,
+      matches,
+      memberIds,
+      qualifiers,
+    );
   }
 
   Future<int> addSingles(String id, List<String> members) async =>
@@ -506,4 +756,51 @@ class CompetitionRepository {
       },
     );
   }
+
+  Future<CompetitionRow> previewResultCorrection(
+    String matchId,
+    int a,
+    int b,
+  ) async => Map<String, dynamic>.from(
+    await client.rpc(
+          'preview_competition_result_correction',
+          params: {'p_match_id': matchId, 'p_score_a': a, 'p_score_b': b},
+        )
+        as Map,
+  );
+
+  Future<void> correctResult(
+    String matchId,
+    int a,
+    int b,
+    String reason,
+    String token,
+  ) async {
+    await client.rpc(
+      'correct_competition_result',
+      params: {
+        'p_match_id': matchId,
+        'p_score_a': a,
+        'p_score_b': b,
+        'p_reason': reason,
+        'p_review_token': token,
+      },
+    );
+  }
+
+  Future<List<CompetitionRow>> resultCorrections(String matchId) async =>
+      List<CompetitionRow>.from(
+        await client.rpc(
+              'get_competition_result_corrections',
+              params: {'p_match_id': matchId},
+            )
+            as List,
+      );
+
+  Future<int> retryCorrectionEmails(String correctionId) async =>
+      (await client.rpc(
+            'retry_competition_correction_emails',
+            params: {'p_correction_id': correctionId},
+          ))
+          as int;
 }

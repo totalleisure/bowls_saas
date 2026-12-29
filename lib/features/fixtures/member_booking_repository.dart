@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import '../diary/absences/diary_away.dart';
 import 'fixture_type_booking_policy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/date_format.dart';
@@ -120,6 +122,16 @@ class MemberBookingDay {
 }
 
 class MemberBookingRepository {
+  Future<bool> confirmAway(
+    BuildContext context,
+    DateTime start,
+    DateTime end,
+  ) => confirmAwayBooking(
+    context,
+    client,
+    clubTimeToUtc(start),
+    clubTimeToUtc(end),
+  );
   MemberBookingRepository([SupabaseClient? client])
     : client = client ?? Supabase.instance.client;
   final SupabaseClient client;

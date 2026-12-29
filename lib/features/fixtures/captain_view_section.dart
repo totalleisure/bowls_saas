@@ -1,4 +1,6 @@
+import '../diary/absences/diary_away.dart';
 import 'fixture_official_labels.dart';
+import 'captain_managed_maybe_style.dart';
 // Captain response local-state collapsibles: 20260730-v1.
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -124,7 +126,9 @@ class _CaptainViewSectionState extends State<CaptainViewSection> {
       // 2) Load all active members in the club (for "no response yet")
       final memberRows = await Supabase.instance.client
           .from('club_memberships')
-          .select('member_profile_id, member_profiles(display_name)')
+          .select(
+            'member_profile_id, member_profiles(display_name, is_captain_managed)',
+          )
           .eq('club_id', clubId)
           .eq('is_active', true);
 
@@ -144,7 +148,7 @@ class _CaptainViewSectionState extends State<CaptainViewSection> {
       final rsvpRows2 = await Supabase.instance.client
           .from('fixture_rsvps')
           .select(
-            'member_profile_id, status, responded_at, member_profiles(display_name)',
+            'member_profile_id, status, responded_at, member_profiles(display_name, is_captain_managed)',
           )
           .eq('fixture_id', fixtureId);
 
@@ -155,6 +159,42 @@ class _CaptainViewSectionState extends State<CaptainViewSection> {
         respondedIds.add(r['member_profile_id'] as String);
       }
 
+      if (widget.fixture['requires_rsvp'] == true) {
+        final eligibleRows = await Supabase.instance.client.rpc(
+          'get_club_member_picker_list',
+          params: {
+            'p_club_id': clubId,
+            'p_fixture_id': fixtureId,
+            'p_use_fixture_section': true,
+          },
+        );
+        final eligibleIds = (eligibleRows as List)
+            .map((row) => row['member_profile_id'])
+            .toSet();
+        for (final member in members) {
+          final id = member['member_profile_id'] as String;
+          if (member['member_profiles']?['is_captain_managed'] == true &&
+              eligibleIds.contains(id) &&
+              !respondedIds.contains(id)) {
+            rsvps2.add({...member, 'status': 'maybe'});
+            respondedIds.add(id);
+          }
+        }
+      }
+
+      final awayRows = await loadFixtureAway(
+        Supabase.instance.client,
+        fixtureId,
+      );
+      for (final away in awayRows) {
+        final member = members
+            .where((m) => m['member_profile_id'] == away['member_id'])
+            .firstOrNull;
+        if (member == null) continue;
+        rsvps2.removeWhere((r) => r['member_profile_id'] == away['member_id']);
+        rsvps2.add({...member, 'status': 'no', 'away': true});
+        respondedIds.add(away['member_id'].toString());
+      }
       // Split RSVPs by status
       List<Map<String, dynamic>> byStatus(String s) {
         final rows = rsvps2.where((r) => r['status'] == s).toList();
@@ -222,7 +262,24 @@ class _CaptainViewSectionState extends State<CaptainViewSection> {
           if (rows.isEmpty)
             const ListTile(title: Text('None'))
           else
-            ...rows.map((r) => ListTile(title: _nameFromRow(r))),
+            ...rows.map((row) {
+              final captainManagedMaybe =
+                  row['status'] == 'maybe' &&
+                  row['member_profiles']?['is_captain_managed'] == true;
+              return ListTile(
+                title: _nameFromRow(row),
+                tileColor: row['away'] == true
+                    ? const Color(0xffffe8e0)
+                    : captainManagedMaybe
+                    ? captainManagedMaybeColor(context)
+                    : null,
+                subtitle: row['away'] == true
+                    ? const Text('Recorded absence')
+                    : captainManagedMaybe
+                    ? const Text('Captain managed')
+                    : null,
+              );
+            }),
         ],
       ],
     );

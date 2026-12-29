@@ -71,6 +71,7 @@ class _DiaryDayScreenState extends State<DiaryDayScreen>
       final res = await _client
           .from('fixtures')
           .select('''
+            $teamResponseSelection,
             id,
             club_id,
             start_at,
@@ -217,6 +218,7 @@ class _DiaryDayScreenState extends State<DiaryDayScreen>
         });
 
     return _DiaryItem(
+      fixture: f,
       section: _sectionLabel(f['section']),
       dressCode: _dressLabel(f['dress_code']),
       isCancelled: f['cancelled_at'] != null,
@@ -545,145 +547,157 @@ class _DiaryItemTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: IntrinsicHeight(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 72,
-                  decoration: BoxDecoration(
-                    color: background,
-                    borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(16),
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 6,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _timeLabel(item.startAt),
-                        style: TextStyle(
-                          color: foreground,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
+                Row(
+                  children: [
+                    Container(
+                      width: 72,
+                      decoration: BoxDecoration(
+                        color: background,
+                        borderRadius: const BorderRadius.horizontal(
+                          left: Radius.circular(16),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Container(
-                        width: 18,
-                        height: 2,
-                        color: foreground.withValues(alpha: 0.5),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 6,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _timeLabel(item.endAt),
-                        style: TextStyle(
-                          color: foreground.withValues(alpha: 0.9),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    color: _isLightColor(foreground)
-                        ? background.withValues(alpha: 0.72)
-                        : background.withValues(alpha: 0.10),
-                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${item.isCancelled ? 'Cancelled · ' : ''}${item.title}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  height: 1.05,
-                                  fontWeight: FontWeight.w900,
-                                  color: foreground,
-                                ),
-                              ),
-                            ),
-                            if (item.isMine) ...[
-                              const SizedBox(width: 6),
-                              Tooltip(
-                                message: 'Playing in Match',
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xfff1f5f9),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0xff243b53),
-                                    ),
-                                  ),
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(5),
-                                    child: Icon(
-                                      Icons.person,
-                                      size: 16,
-                                      color: Color(0xff243b53),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.chevron_right,
-                              color: foreground.withValues(alpha: 0.75),
-                            ),
-                          ],
-                        ),
-                        if (showSecondary) ...[
-                          const SizedBox(height: 5),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                           Text(
-                            secondary,
+                            _timeLabel(item.startAt),
                             style: TextStyle(
-                              fontWeight: FontWeight.w700,
                               color: foreground,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            width: 18,
+                            height: 2,
+                            color: foreground.withValues(alpha: 0.5),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _timeLabel(item.endAt),
+                            style: TextStyle(
+                              color: foreground.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
                             ),
                           ),
                         ],
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        color: _isLightColor(foreground)
+                            ? background.withValues(alpha: 0.72)
+                            : background.withValues(alpha: 0.10),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (item.section.isNotEmpty)
-                              _MiniChip(
-                                icon: Icons.people_outline,
-                                text: item.section,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${item.isCancelled ? 'Cancelled · ' : ''}${item.title}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      height: 1.05,
+                                      fontWeight: FontWeight.w900,
+                                      color: foreground,
+                                    ),
+                                  ),
+                                ),
+                                if (item.isMine) ...[
+                                  const SizedBox(width: 6),
+                                  Tooltip(
+                                    message: 'Playing in Match',
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xfff1f5f9),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: const Color(0xff243b53),
+                                        ),
+                                      ),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(5),
+                                        child: Icon(
+                                          Icons.person,
+                                          size: 16,
+                                          color: Color(0xff243b53),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.chevron_right,
+                                  color: foreground.withValues(alpha: 0.75),
+                                ),
+                              ],
+                            ),
+                            if (showSecondary) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                secondary,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: foreground,
+                                ),
                               ),
-                            if (item.usesRinks && teams > 0)
-                              _MiniChip(
-                                icon: Icons.groups_outlined,
-                                text: '$teams team${teams == 1 ? '' : 's'}',
-                              ),
-                            if (item.usesRinks && rinkSummary.isNotEmpty)
-                              _MiniChip(
-                                icon: Icons.grid_view_outlined,
-                                text: rinkSummary,
-                              ),
-                            if (item.dressCode.isNotEmpty)
-                              _MiniChip(
-                                icon: Icons.checkroom,
-                                text: item.dressCode,
-                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (item.section.isNotEmpty)
+                                  _MiniChip(
+                                    icon: Icons.people_outline,
+                                    text: item.section,
+                                  ),
+                                if (item.usesRinks && teams > 0)
+                                  _MiniChip(
+                                    icon: Icons.groups_outlined,
+                                    text: '$teams team${teams == 1 ? '' : 's'}',
+                                  ),
+                                if (item.usesRinks && rinkSummary.isNotEmpty)
+                                  _MiniChip(
+                                    icon: Icons.grid_view_outlined,
+                                    text: rinkSummary,
+                                  ),
+                                if (item.dressCode.isNotEmpty)
+                                  _MiniChip(
+                                    icon: Icons.checkroom,
+                                    text: item.dressCode,
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (fixtureTeamResponses(item.fixture).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: TeamResponseStrip(
+                      responses: fixtureTeamResponses(item.fixture),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -732,6 +746,7 @@ class _MiniChip extends StatelessWidget {
 
 class _DiaryItem {
   const _DiaryItem({
+    required this.fixture,
     required this.section,
     required this.dressCode,
     required this.isCancelled,
@@ -752,6 +767,7 @@ class _DiaryItem {
     required this.foregroundColor,
   });
 
+  final Map<String, dynamic> fixture;
   final String section, dressCode;
   final bool isCancelled;
   final String fixtureId;

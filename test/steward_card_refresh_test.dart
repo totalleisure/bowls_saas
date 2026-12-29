@@ -13,12 +13,18 @@ void main() {
   int fullFixtureReads = 0;
   int officialWrites = 0;
   int availabilityReads = 0;
+  String fixtureMode = 'open';
+  String membershipRole = 'member';
+  String selectionStatus = 'draft';
+  bool viewerIsVice = false;
   final fixtureYear = DateTime.now().year + 1;
   Map<String, dynamic> fixture() => {
     'id': 'fixture',
     'club_id': 'club',
     'created_by_user_id': 'other-user',
     'captain_member_profile_id': officialId,
+    if (viewerIsVice) 'vice_captain_member_profile_id': 'member',
+    'ts': {'status': selectionStatus},
     'captain': {
       'display_name': officialId == 'member'
           ? 'Test Member'
@@ -35,7 +41,7 @@ void main() {
     'rinks_required': 1,
     'players_per_rink': 1,
     'team_name': 'Demonstration booking',
-    'requires_rsvp': false,
+    'requires_rsvp': fixtureMode != 'open',
     'competition_type_id': 'type',
     'competition_type': {
       'id': 'type',
@@ -43,7 +49,7 @@ void main() {
       'uses_stewards': true,
       'is_internal': true,
       'uses_rinks': true,
-      'selection_mode': 'open',
+      'selection_mode': fixtureMode,
     },
     'fixture_rinks': [],
   };
@@ -128,11 +134,13 @@ void main() {
           if (sel.contains('created_by_user_id')) fullFixtureReads++;
           data = fixture();
         } else if (path.endsWith('/app_superusers'))
-          data = null;
+          data = [];
         else if (path.endsWith('/club_memberships'))
           data = sel.contains('member_profile:')
               ? []
-              : {'id': 'membership', 'role': 'member', 'is_active': true};
+              : sel == 'role'
+                  ? [{'role': membershipRole}]
+                  : {'id': 'membership', 'role': membershipRole, 'is_active': true};
         else if (path.endsWith('/member_profiles'))
           data = {
             'id': 'member',
@@ -176,6 +184,41 @@ void main() {
       password: 'fake',
     );
   });
+
+  tearDownAll(() => Supabase.instance.dispose());
+
+  for (final viewer in ['captain', 'vice', 'admin', 'selector', 'ordinary']) {
+    for (final published in [false, true]) {
+      testWidgets('top card team shortcut: $viewer / ${published ? 'published' : 'draft'}', (t) async {
+        fixtureMode = 'rsvp';
+        membershipRole = ['admin', 'selector'].contains(viewer) ? viewer : 'member';
+        selectionStatus = published ? 'published' : 'draft';
+        officialId = viewer == 'captain' ? 'member' : 'other-member';
+        viewerIsVice = viewer == 'vice';
+        addTearDown(() {
+          fixtureMode = 'open'; membershipRole = 'member';
+          selectionStatus = 'draft'; officialId = 'other-member'; viewerIsVice = false;
+        });
+        t.view.physicalSize = const Size(1100, 900);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        await t.pumpWidget(const MaterialApp(home: FixtureDetailsPage(fixtureId: 'fixture')));
+        await t.pumpAndSettle();
+        final shortcut = find.byKey(const ValueKey('fixture-header-team-action'));
+        if (viewer == 'ordinary' && !published) {
+          expect(shortcut, findsNothing);
+        } else {
+          expect(shortcut, findsOneWidget);
+          expect(find.descendant(of: shortcut, matching: find.text(viewer == 'ordinary' ? 'View Team' : 'Manage Team')), findsOneWidget);
+          final headerRow = find.ancestor(of: shortcut, matching: find.byType(Row)).first;
+          expect(t.getTopRight(shortcut).dx, closeTo(t.getTopRight(headerRow).dx, 1));
+        }
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+  }
 
   testWidgets(
     'volunteering updates officials and rights without a page reload or scroll reset',

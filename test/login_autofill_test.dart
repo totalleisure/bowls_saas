@@ -303,6 +303,20 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('Apple password AutoFill submits with an existing identifier', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await showLogin(tester);
+    await tester.enterText(find.byType(TextField).first, 'saved@example.test');
+    appleFill(tester, passwordOnly: true);
+    await tester.pumpAndSettle();
+    expect(authRequests, 1);
+    expect(find.text('Signed in'), findsOneWidget);
+    expect(saveRequested(tester), isFalse);
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   for (final passwordOnly in [false, true]) {
   testWidgets(
     'Apple rejected fill can be corrected (passwordOnly=$passwordOnly)',
@@ -316,10 +330,8 @@ void main() {
       }
       appleFill(tester, passwordOnly: true);
       await tester.pumpAndSettle();
-      expect(authRequests, 0);
-      if (passwordOnly) {
-        await tester.tap(find.text('Sign In'));
-      } else {
+      expect(authRequests, passwordOnly ? 1 : 0);
+      if (!passwordOnly) {
         appleFill(tester);
       }
       await tester.pumpAndSettle();

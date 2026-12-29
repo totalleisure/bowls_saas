@@ -7,12 +7,14 @@ class TeamPoolScreen extends StatefulWidget {
   final String teamId;
   final String clubId;
   final String teamName;
+  final ValueChanged<String>? onTeamNameSaved;
 
   const TeamPoolScreen({
     super.key,
     required this.teamId,
     required this.clubId,
     required this.teamName,
+    this.onTeamNameSaved,
   });
 
   @override
@@ -238,13 +240,14 @@ class _TeamPoolScreenState extends State<TeamPoolScreen> {
   Future<void> _saveTeamDetails() async {
     if (!_canEdit || _savingTeam) return;
 
+    final savedName = _teamNameController.text.trim();
     setState(() => _savingTeam = true);
 
     try {
       await _client
           .from('teams')
           .update({
-            'name': _teamNameController.text.trim(),
+            'name': savedName,
             'section': _section,
             'manager_member_profile_id': _managerMemberProfileId,
             'captain_member_profile_id': _captainMemberProfileId,
@@ -255,6 +258,7 @@ class _TeamPoolScreenState extends State<TeamPoolScreen> {
           })
           .eq('id', widget.teamId);
 
+      widget.onTeamNameSaved?.call(savedName);
       if (!mounted) return;
       setState(() => _savingTeam = false);
       ScaffoldMessenger.of(

@@ -25,6 +25,12 @@ class SharedArrangement extends original.FakeArrangement {
 }
 
 class SharedSlots extends MemberBookingRepository {
+  @override
+  Future<bool> confirmAway(
+    BuildContext context,
+    DateTime start,
+    DateTime end,
+  ) async => true;
   SharedSlots(SharedArrangement owner) : super(owner.client);
   int count = 1, checks = 0;
   bool conflict = false;

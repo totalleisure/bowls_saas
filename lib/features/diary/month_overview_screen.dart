@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../reports/club_usage.dart';
 import '../fixtures/next_fixture_reminder_button.dart';
 import '../communications/club_options_button.dart';
@@ -8,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'month_calendar.dart';
+import 'month_calendar_size_preference.dart';
 import 'month_diary_repository.dart';
 
 import '../../core/utils/date_format.dart';
@@ -77,18 +80,70 @@ class _MonthOverviewScreenState extends State<MonthOverviewScreen>
   bool _isLoading = true;
   String? _loadError;
 
-  double _monthZoom = 1.0;
+  double _monthZoom = MonthCalendarSizePreference.defaultZoom;
+  int _monthZoomVersion = 0;
 
   List<MonthDiaryItem> _items = [];
 
   String? _myProfileId;
 
   void _setMonthZoom(double nextZoom) {
+    nextZoom = MonthCalendarSizePreference.validZoom(nextZoom);
     if (nextZoom == _monthZoom) return;
 
     setState(() {
+      _monthZoomVersion++;
       _monthZoom = nextZoom;
     });
+    final userId = _client.auth.currentUser?.id;
+    if (userId != null) {
+      unawaited(_saveMonthZoom(userId, widget.clubId, nextZoom));
+    }
+  }
+
+  Future<void> _saveMonthZoom(String userId, String clubId, double zoom) async {
+    try {
+      await MonthCalendarSizePreference.save(userId, clubId, zoom);
+    } catch (_) {
+      if (!mounted ||
+          widget.clubId != clubId ||
+          _client.auth.currentUser?.id != userId) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not remember the calendar size on this device.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _restoreMonthZoom() async {
+    final userId = _client.auth.currentUser?.id;
+    final clubId = widget.clubId;
+    final version = _monthZoomVersion;
+    try {
+      final zoom = await MonthCalendarSizePreference.load(userId, clubId);
+      if (!mounted ||
+          version != _monthZoomVersion ||
+          widget.clubId != clubId ||
+          _client.auth.currentUser?.id != userId) {
+        return;
+      }
+      if (zoom != _monthZoom) setState(() => _monthZoom = zoom);
+    } catch (_) {
+      // A local settings read failure should not prevent diary use.
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MonthOverviewScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.clubId != widget.clubId) {
+      _monthZoomVersion++;
+      _monthZoom = MonthCalendarSizePreference.defaultZoom;
+      unawaited(_restoreMonthZoom());
+    }
   }
 
   @override
@@ -101,6 +156,7 @@ class _MonthOverviewScreenState extends State<MonthOverviewScreen>
     );
 
     _visibleMonth = DateTime(widget.initialDate.year, widget.initialDate.month);
+    unawaited(_restoreMonthZoom());
     _updateWindowTitle();
     _loadMonth();
   }
@@ -362,6 +418,7 @@ class _MonthOverviewScreenState extends State<MonthOverviewScreen>
       ),
       body: SafeArea(
         child: MonthCalendar(
+          showOwnAwayDates: true,
           month: _visibleMonth,
           revealDate:
               DateUtils.isSameMonth(_visibleMonth, toClubTime(DateTime.now()))

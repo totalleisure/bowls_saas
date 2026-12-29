@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../competition_repository.dart';
+import '../group_stage.dart';
+import '../widgets/competition_fixture_type_field.dart';
 import 'competition_reminder_settings_screen.dart';
 
 class CompetitionSetupScreen extends StatefulWidget {
@@ -7,12 +9,14 @@ class CompetitionSetupScreen extends StatefulWidget {
   final CompetitionRepository repository;
   final CompetitionRow? initial;
   final bool structureLocked;
+  final bool programmeLocked;
   const CompetitionSetupScreen({
     super.key,
     required this.clubId,
     required this.repository,
     this.initial,
     this.structureLocked = false,
+    this.programmeLocked = false,
   });
   @override
   State<CompetitionSetupScreen> createState() => _CompetitionSetupScreenState();
@@ -35,11 +39,17 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
       'scoring',
       'rinks',
       'handicap',
+      'groups',
+      'groupSize',
+      'qualifiers',
+      'finalLabel',
+      'ends',
     ])
       key: TextEditingController(),
   };
   String section = 'open', format = 'singles', timeMode = 'unknown';
   String handicapMode = 'entry_start';
+  String structure = 'knockout';
   bool saving = false, loadingTypes = true;
   List<CompetitionRow> fixtureTypes = [];
   String? fixtureTypeId, typeError;
@@ -50,6 +60,11 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
     fields['players']!.text = '1';
     fields['booking']!.text = '150';
     fields['rinks']!.text = '1';
+    fields['groups']!.text = '2';
+    fields['groupSize']!.text = '3';
+    fields['qualifiers']!.text = '1';
+    fields['ends']!.text = '18';
+    fields['finalLabel']!.text = 'Finals Weekend — to be confirmed';
     fields['season']!.text =
         '${DateTime.now().year}–${DateTime.now().year + 1}';
     fixtureTypeId = widget.initial?['fixture_type_id']?.toString();
@@ -59,6 +74,17 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
       fields['name']!.text = '${initial['name']}';
       fields['season']!.text = '${initial['season']}';
       final settings = initial['settings'] as Map;
+      structure = initial['structure']?.toString() ?? 'knockout';
+      for (final pair in {
+        'groups': 'group_count',
+        'groupSize': 'group_size',
+        'qualifiers': 'qualifiers_per_group',
+        'finalLabel': 'final_label',
+        'ends': 'ends',
+      }.entries) {
+        if (settings[pair.value] != null)
+          fields[pair.key]!.text = settings[pair.value].toString();
+      }
       section = settings['section'].toString();
       format = settings['playing_format'].toString();
       timeMode = settings['time_limit_mode'].toString();
@@ -86,7 +112,12 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
       final rows = await widget.repository.fixtureTypes(widget.clubId);
       if (mounted)
         setState(() {
-          fixtureTypes = rows;
+          fixtureTypes = [...rows]
+            ..sort(
+              (a, b) => '${a['name'] ?? ''}'.trim().toLowerCase().compareTo(
+                '${b['name'] ?? ''}'.trim().toLowerCase(),
+              ),
+            );
           loadingTypes = false;
           typeError = null;
         });
@@ -117,7 +148,10 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
     padding: const EdgeInsets.only(bottom: 16),
     child: TextFormField(
       controller: fields[key],
-      enabled: !(widget.structureLocked && key == 'players'),
+      enabled:
+          !((widget.structureLocked && key == 'players') ||
+              (widget.programmeLocked &&
+                  ['groups', 'groupSize', 'qualifiers'].contains(key))),
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -126,7 +160,14 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
             : null,
         helperMaxLines: 2,
       ),
-      onChanged: key == 'limit' || key == 'lastJack'
+      onChanged:
+          [
+            'limit',
+            'lastJack',
+            'groups',
+            'groupSize',
+            'qualifiers',
+          ].contains(key)
           ? (_) => setState(() {})
           : null,
       maxLines: lines,
@@ -149,6 +190,12 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
             return 'Must be less than the playing time limit';
           }
         }
+        if (key == 'groupSize' && (int.tryParse(v ?? '') ?? 0) < 2)
+          return 'Enter at least 2';
+        if (key == 'qualifiers' &&
+            (int.tryParse(v ?? '') ?? 0) >
+                (int.tryParse(fields['groupSize']!.text) ?? 0))
+          return 'Cannot exceed entries per group';
         return null;
       },
     ),
@@ -195,6 +242,14 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
       final settings = <String, dynamic>{
         ...?widget.initial?['settings'] as Map<String, dynamic>?,
         'section': section,
+        'structure': structure,
+        if (structure == 'groups_knockout') ...{
+          'group_count': int.parse(fields['groups']!.text),
+          'group_size': int.parse(fields['groupSize']!.text),
+          'qualifiers_per_group': int.parse(fields['qualifiers']!.text),
+          'final_label': fields['finalLabel']!.text.trim(),
+          'ends': int.parse(fields['ends']!.text),
+        },
         'handicap_mode': handicapMode,
         'playing_format': format,
         'players_per_entry': int.parse(fields['players']!.text),
@@ -298,31 +353,11 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
               ],
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey(
-                    'fixture-type-${fixtureTypes.length}-$fixtureTypeId',
-                  ),
-                  initialValue:
-                      fixtureTypes.any((t) => t['id'] == fixtureTypeId)
-                      ? fixtureTypeId
-                      : null,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Fixture Type',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final type in fixtureTypes)
-                      DropdownMenuItem(
-                        value: type['id'].toString(),
-                        child: Text('${type['name']}'),
-                      ),
-                  ],
-                  onChanged: saving || loadingTypes
-                      ? null
-                      : (value) => setState(() => fixtureTypeId = value),
-                  validator: (value) =>
-                      value == null ? 'Select a Fixture Type' : null,
+                child: CompetitionFixtureTypeField(
+                  types: fixtureTypes,
+                  value: fixtureTypeId,
+                  enabled: !saving && !loadingTypes,
+                  onChanged: (value) => setState(() => fixtureTypeId = value),
                 ),
               ),
               input('name', 'Competition name', required: true),
@@ -353,6 +388,72 @@ class _CompetitionSetupScreenState extends State<CompetitionSetupScreen> {
                 required: true,
                 maxNumber: 12,
               ),
+              DropdownButtonFormField<String>(
+                initialValue: structure,
+                decoration: const InputDecoration(
+                  labelText: 'Competition structure',
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'knockout', child: Text('Knockout')),
+                  DropdownMenuItem(
+                    value: 'groups_knockout',
+                    child: Text('Round-robin groups, then knockout'),
+                  ),
+                ],
+                onChanged: widget.structureLocked
+                    ? null
+                    : (v) => setState(() => structure = v!),
+              ),
+              if (structure == 'groups_knockout') ...[
+                const SizedBox(height: 16),
+                input(
+                  'groups',
+                  'Number of groups',
+                  required: true,
+                  maxNumber: 8,
+                ),
+                input(
+                  'groupSize',
+                  'Entries per group (teams or individuals)',
+                  required: true,
+                  maxNumber: 12,
+                ),
+                input(
+                  'qualifiers',
+                  'Qualifiers from each group',
+                  required: true,
+                  maxNumber: 12,
+                ),
+                Builder(
+                  builder: (context) {
+                    final c = GroupStageSettings(
+                      int.tryParse(fields['groups']!.text) ?? 0,
+                      int.tryParse(fields['groupSize']!.text) ?? 0,
+                      int.tryParse(fields['qualifiers']!.text) ?? 0,
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        c.valid ? c.summary : 'Enter valid group settings.',
+                      ),
+                    );
+                  },
+                ),
+                input(
+                  'ends',
+                  'Maximum ends per game',
+                  required: true,
+                  maxNumber: 100,
+                ),
+                input(
+                  'finalLabel',
+                  'Provisional final description',
+                  required: true,
+                ),
+                const Text(
+                  'Group ranking: total shots scored, then ends won. Administrators confirm qualifiers manually. Later-round dates can be entered later.',
+                ),
+              ],
               input('rinks', 'Rinks per match', required: true, maxNumber: 20),
               input(
                 'woods',

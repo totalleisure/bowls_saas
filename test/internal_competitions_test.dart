@@ -266,6 +266,7 @@ void main() {
         DropdownButtonFormField<String>,
         'Playing format',
       );
+      await tester.scrollUntilVisible(format, 100, scrollable: find.descendant(of: find.byType(CompetitionSetupScreen), matching: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)).first);
       expect(
         tester.widget<DropdownButtonFormField<String>>(format).onChanged,
         isNull,

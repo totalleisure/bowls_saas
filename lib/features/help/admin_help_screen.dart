@@ -1,3 +1,4 @@
+import 'video_guides_screen.dart';
 import 'package:bowls_saas/services/backgrounds/app_background_service.dart';
 // lib/features/help/admin_help_screen.dart
 
@@ -31,8 +32,12 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
   final _topic15Key = GlobalKey();
   final _topic16Key = GlobalKey();
 
-  String _backgroundImageForWidth(BuildContext context) => builtinBackgroundForSize(
-    MediaQuery.sizeOf(context), branding: 2, auth: false);
+  String _backgroundImageForWidth(BuildContext context) =>
+      builtinBackgroundForSize(
+        MediaQuery.sizeOf(context),
+        branding: 2,
+        auth: false,
+      );
 
   Future<void> _jumpTo(GlobalKey key) async {
     final ctx = key.currentContext;
@@ -189,7 +194,10 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
             child: Transform.scale(
               scale: 1.05,
               child: Image(
-              image: appBackgroundProvider(context, _backgroundImageForWidth(context)),
+                image: appBackgroundProvider(
+                  context,
+                  _backgroundImageForWidth(context),
+                ),
                 fit: BoxFit.cover,
                 color: Colors.black.withValues(alpha: 0.20),
                 colorBlendMode: BlendMode.darken,
@@ -227,6 +235,26 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                         'This user guide explains how club admins, selectors, fixture secretaries and captains set up and manage the Bowls App, from venues and greens through to fixtures, teams, rinks, captains and notifications.',
                       ),
                       const SizedBox(height: 8),
+                      Card(
+                        color: const Color(0xffe9e1fa),
+                        child: ListTile(
+                          key: const Key('open-video-guides'),
+                          leading: const Icon(
+                            Icons.ondemand_video,
+                            color: Color(0xff6650a4),
+                          ),
+                          title: const Text('Video guides'),
+                          subtitle: const Text(
+                            'Browse all the short guides and full walkthroughs. Play videos here or download them for offline viewing.',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const VideoGuidesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
                       _topicButton(
                         "1. Administration and Member Navigation",
                         _topic1Key,
@@ -659,7 +687,7 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                   title: "12. Communication and Volunteer Lists",
                   children: [
                     _bullet(
-                      "Use Options → Notifications to review in-app messages. Member and captain messages depend on the action performed and the club’s communications settings.",
+                      "Use Options → Notifications. Active shows current items; History includes dismissed messages, closed marker requests, recovered delivery issues and read messages older than 30 days. Dismissal does not accept a selection or cancel a fixture. Marker requests show a short summary without Open fixture; respond through the request email. Use All / Admin only to filter delivery issues on the same screen.",
                     ),
                     _bullet(
                       "Published selections, confirmed composition changes, reserves, response changes, cancellations and rescheduling can generate notifications and email. Check the review/results rather than assuming every edit sends a message.",
@@ -668,7 +696,7 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Members use Options → Volunteer Lists to join or leave available lists. Club mailing-list administration is a separate responsibility.",
                     ),
                     _bullet(
-                      "Check recipient selection and message content before sending. Review failures or uncertain outcomes before retrying to avoid duplicate communications.",
+                      "Check recipients and content before sending. Investigate delivery shows attempts, next retry, errors and history; Copy report shares these details with authorised support. It does not resend. Temporary failures retry automatically; uncertain sends need Sent Items reconciliation. Exhausted, permanent or manual-review states need investigation. Sent does not prove inbox receipt. A failed welcome email does not revoke an approved membership.",
                     ),
                     _bullet(
                       "Do not promise mobile push alerts, automatic reminders or inbox delivery solely because a message was queued. Ask members to check the app’s current fixture details and notifications.",
@@ -727,10 +755,10 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Members follow their competition match’s arranging instructions and agree arrangements before booking. The competition booking flow checks the green, rinks and play-by warning. Use its management screen for subsequent timing, rink or marker changes; do not create an unrelated duplicate fixture.",
                     ),
                     _bullet(
-                      "Markers can be requested and appointed using the competition controls. Check the current appointment rather than treating an unanswered request as confirmation.",
+                      "Markers can be requested and appointed using the competition controls. Check the current appointment rather than treating an unanswered request as confirmation. Competition reminders are off until an administrator enables them through the competition bell and saves the Secretary contact. The daily 09:00 UTC check starts seven days before each unfinished round deadline. No booking prompts both sides to arrange; a past booking before the deadline prompts a result. Overdue matches, late bookings, holds and uncertain links go to the Secretary. Each category is prepared once per match and saved deadline, not every day.",
                     ),
                     _bullet(
-                      "Review submitted results or the agreed scorecard before administrator confirmation. Confirm the correct winner and score so the bracket can progress. Corrections, player replacement and walkovers have their own review controls and communications; inspect the proposed effects before confirming.",
+                      "Enter results by player searches outstanding and recorded matches, showing scores and the winner. Final scores include handicap adjustments and the higher score determines the winner. Admin-only Correct result requires a reason and Review correction and next round before Save correction and queue emails. Later bookings or play can block a winner change. Original scorecards and signatures are retained; correction history records the change and email status. Affected and previously notified recipients receive corrected information.",
                     ),
                   ],
                 ),
@@ -772,7 +800,7 @@ class _AdminHelpScreenState extends State<AdminHelpScreen> {
                       "Unknown means no revision was supplied. Older installed apps cannot report their version retrospectively, and no report does not prove that an app is old. Version reporting starts when a reporting-capable App build is used. App revisions are also included in downloaded and refreshed Excel reports.",
                     ),
                     _bullet(
-                      "Recorded visits and screen views are not downloads or time spent. Token refresh is not a new visit. No typed content or passwords are collected. Notifications can currently be opened and marked read; there are no archive, bin or bulk-maintenance controls in that screen.",
+                      "Recorded visits and screen views are not downloads or time spent. Token refresh is not a new visit. No typed content or passwords are collected. Notifications has Active and History, Mark read, Dismiss, Undo and Restore, plus bulk read/dismiss controls. The badge counts unread active items. Administrators can toggle All and Admin only; Investigate delivery and Copy report inspect a delivery issue without resending it.",
                     ),
                   ],
                 ),

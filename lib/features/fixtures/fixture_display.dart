@@ -1,3 +1,5 @@
+export 'team_response_strip.dart';
+import 'team_response_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/utils/date_format.dart';
@@ -158,6 +160,7 @@ class UnifiedFixtureCard extends StatelessWidget {
   final VoidCallback onTap;
   final String? actionHint;
   final Widget? trailing;
+
   /// Supplied only when the caller determines a player response is permitted.
   final Widget Function(Color foreground)? responseBuilder;
   final EdgeInsetsGeometry margin;
@@ -383,6 +386,7 @@ class UnifiedFixtureCard extends StatelessWidget {
                   ),
                 ),
               ],
+              TeamResponseStrip(responses: fixtureTeamResponses(fixture)),
             ],
           ),
         ),

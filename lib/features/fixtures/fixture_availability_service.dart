@@ -1,3 +1,4 @@
+import '../diary/absences/diary_away.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/date_format.dart';
@@ -25,6 +26,10 @@ Future<Map<String, String>?> saveFixtureAvailability(
           as Map,
     );
     if (!context.mounted) return null;
+    if (result['away'] == true) {
+      await showAwaySignupBlocked(context);
+      return null;
+    }
     if (result['saved'] == true) {
       return {
         for (final row in result['changes'] as List)

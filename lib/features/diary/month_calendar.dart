@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'absences/diary_away.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -32,6 +34,7 @@ class MonthCalendar extends StatefulWidget {
     required this.zoom,
     required this.onZoomChanged,
     this.header,
+    this.showOwnAwayDates = false,
     this.showZoomControls = true,
     this.revealDate,
     this.revealToken = 0,
@@ -42,6 +45,7 @@ class MonthCalendar extends StatefulWidget {
   final double zoom;
   final ValueChanged<double> onZoomChanged;
   final Widget? header;
+  final bool showOwnAwayDates;
   final bool showZoomControls;
   final DateTime? revealDate;
   final int revealToken;
@@ -50,6 +54,25 @@ class MonthCalendar extends StatefulWidget {
 }
 
 class _MonthCalendarState extends State<MonthCalendar> {
+  List<Map<String, dynamic>> _away = [];
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showOwnAwayDates) {
+      diaryAbsenceRevision.addListener(_loadAway);
+      _loadAway();
+    }
+  }
+
+  Future<void> _loadAway() async {
+    try {
+      final rows = await loadMyAwayDates(Supabase.instance.client);
+      if (mounted) setState(() => _away = rows);
+    } catch (_) {
+      /* The diary strip shows the load failure; keep fixtures usable. */
+    }
+  }
+
   final Map<DateTime, GlobalKey> _dayKeys = {};
   String? _revealed;
   void _revealOnEntry() {
@@ -69,6 +92,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
   final _vertical = ScrollController();
   @override
   void dispose() {
+    diaryAbsenceRevision.removeListener(_loadAway);
     _horizontal.dispose();
     _vertical.dispose();
     super.dispose();
@@ -210,6 +234,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
     final selected = DateUtils.isSameDay(date, widget.selectedDate);
     final today = DateUtils.isSameDay(date, DateTime.now());
     final current = date.month == widget.month.month;
+    final away = awayOnDate(_away, date);
     final used = items
         .where((i) => !i.isCancelled)
         .fold<int>(0, (sum, i) => sum + i.rinksUsed);
@@ -217,7 +242,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
       key: _dayKeys.putIfAbsent(DateUtils.dateOnly(date), () => GlobalKey()),
       button: true,
       label:
-          '${DateFormat('EEEE d MMMM yyyy').format(date)}. ${items.length} fixtures. Open Day View.',
+          '${DateFormat('EEEE d MMMM yyyy').format(date)}. ${away ? 'Away. ' : ''}${items.length} fixtures. Open Day View.',
       child: Material(
         color: selected
             ? const Color(0xffeff6ff)
@@ -260,6 +285,14 @@ class _MonthCalendarState extends State<MonthCalendar> {
                       ),
                   ],
                 ),
+                if (away)
+                  const Text(
+                    'Away',
+                    style: TextStyle(
+                      color: Color(0xffa93422),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 const SizedBox(height: 6),
                 if (items.length >= 10)
                   for (var i = 0; i < items.length; i += 2)

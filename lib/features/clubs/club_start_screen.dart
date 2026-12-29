@@ -1,3 +1,4 @@
+import 'next_match_start_preference.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:uuid/uuid.dart';
@@ -20,9 +21,11 @@ extension ClubStartViewLabel on ClubStartView {
   };
   String get description => switch (this) {
     ClubStartView.dashboard =>
-      'Your responses, accepted fixtures and responsibilities',
-    ClubStartView.month => 'Club activity in a monthly calendar',
-    ClubStartView.list => 'A scrolling list of club activity',
+      'Your fixtures, Matches, Competitions, responses and responsibilities.',
+    ClubStartView.month =>
+      "Your Club's Activities and Events in a Monthly Calendar.",
+    ClubStartView.list =>
+      "A scrolling list of your Club's Activities and Events.",
   };
 }
 
@@ -249,37 +252,86 @@ Future<void> chooseClubStartView(
   if (id == null) return;
   try {
     final current = await ClubStartPreference.loadSaved(id, clubId);
+    final savedShowNextMatch = await NextMatchStartPreference.load(id, clubId);
+    var showNextMatch = savedShowNextMatch;
+    var chosenView = current ?? ClubStartView.dashboard;
+    var hasChosenView = false;
     if (!context.mounted) return;
     final selected = await showDialog<ClubStartView>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Starting screen'),
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-            child: Text(
-              'Choose what opens when you enter this club. Saved for your account on this device.',
-            ),
-          ),
-          for (final view in ClubStartView.values)
-            ListTile(
-              leading: Icon(
-                view == current
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final hasChanges =
+              chosenView != (current ?? ClubStartView.dashboard) ||
+              showNextMatch != savedShowNextMatch ||
+              (current == null && hasChosenView);
+          return SimpleDialog(
+            title: const Text('Starting screen'),
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: Text(
+                  'Choose what opens when you enter this club. Saved for your account on this device.',
+                ),
               ),
-              title: Text(view.label),
-              subtitle: Text(view.description),
-              onTap: () => Navigator.of(context).pop(view),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-        ],
+              for (final view in ClubStartView.values)
+                ListTile(
+                  leading: Icon(
+                    view == chosenView
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
+                  title: Text(view.label),
+                  subtitle: Text(view.description),
+                  onTap: () => setDialogState(() {
+                    chosenView = view;
+                    hasChosenView = true;
+                  }),
+                ),
+              CheckboxListTile(
+                title: const Text('Show Next Match at Start-up'),
+                subtitle: const Text(
+                  'Show your next upcoming Matches when you enter this Club.',
+                ),
+                value: showNextMatch,
+                onChanged: (value) =>
+                    setDialogState(() => showNextMatch = value ?? true),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 8,
+                ),
+                child: hasChanges
+                    ? FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF24654C),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(chosenView),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Save'),
+                      )
+                    : const TextButton(
+                        onPressed: null,
+                        style: ButtonStyle(
+                          minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+                        ),
+                        child: Text('Save'),
+                      ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+            ],
+          );
+        },
       ),
     );
     if (selected == null) return;
+    await NextMatchStartPreference.save(id, clubId, showNextMatch);
     await ClubStartPreference.save(id, clubId, selected);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

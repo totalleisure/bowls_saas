@@ -27,6 +27,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
   }
 
   Future<void> _loadTeams() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -39,11 +40,13 @@ class _TeamsScreenState extends State<TeamsScreen> {
           .eq('club_id', widget.clubId)
           .order('name');
 
+      if (!mounted) return;
       setState(() {
         _teams = (res as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -214,17 +217,27 @@ class _TeamsScreenState extends State<TeamsScreen> {
                       ].join(' • '),
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.push(
+                    onTap: () async {
+                      String? savedName;
+                      await Navigator.push<void>(
                         context,
                         MaterialPageRoute(
                           builder: (_) => TeamPoolScreen(
                             teamId: teamId,
                             clubId: widget.clubId,
                             teamName: teamName,
+                            onTeamNameSaved: (name) => savedName = name,
                           ),
                         ),
                       );
+                      if (!mounted || savedName == null) return;
+                      final index = _teams.indexWhere(
+                        (team) => team['id'].toString() == teamId,
+                      );
+                      if (index < 0 || _teams[index]['name'] == savedName) return;
+                      setState(() {
+                        _teams[index] = {..._teams[index], 'name': savedName};
+                      });
                     },
                   );
                 },

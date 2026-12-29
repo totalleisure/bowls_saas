@@ -1,3 +1,4 @@
+import '../clubs/next_match_start_preference.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../diary/diary_involvement.dart';
@@ -9,6 +10,8 @@ class NextFixtureReminderButton extends StatefulWidget {
   final String clubId;
   final String clubName;
   final bool showOnOpen;
+  final Future<bool> Function()? automaticPreferenceLoader;
+
   /// Lets the owning screen consume its entry reminder before async loading.
   /// The screen survives header reconstruction during a diary refresh.
   final VoidCallback? onAutomaticOpen;
@@ -20,6 +23,7 @@ class NextFixtureReminderButton extends StatefulWidget {
     required this.clubId,
     required this.clubName,
     this.showOnOpen = false,
+    this.automaticPreferenceLoader,
     this.onAutomaticOpen,
     this.loader,
     this.now,
@@ -51,6 +55,15 @@ class _NextFixtureReminderButtonState extends State<NextFixtureReminderButton> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      if (automatic) {
+        final enabled =
+            await (widget.automaticPreferenceLoader?.call() ??
+                NextMatchStartPreference.load(
+                  Supabase.instance.client.auth.currentUser?.id,
+                  widget.clubId,
+                ));
+        if (!mounted || !enabled) return;
+      }
       final fixtures = widget.loader != null
           ? [?await widget.loader!()]
           : await DiaryInvolvementRepository(
@@ -58,7 +71,10 @@ class _NextFixtureReminderButtonState extends State<NextFixtureReminderButton> {
               widget.clubId,
             ).reminders((widget.now?.call() ?? DateTime.now()).toUtc());
       if (!mounted) return;
-      if (automatic && (fixtures.isEmpty || !(ModalRoute.of(context)?.isCurrent ?? true))) return;
+      if (automatic &&
+          (fixtures.isEmpty || !(ModalRoute.of(context)?.isCurrent ?? true))) {
+        return;
+      }
       await NextFixtureReminder(
         context: context,
         clubName: widget.clubName,

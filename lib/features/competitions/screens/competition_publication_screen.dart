@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -149,13 +151,27 @@ class _CompetitionPublicationScreenState
   Future<void> saveHtml() async {
     final data = preview;
     if (data == null) return;
-    await FilePicker.platform.saveFile(
-      dialogTitle: 'Save exact HTML email preview',
-      fileName: 'Competition-email-preview.html',
-      type: FileType.custom,
-      allowedExtensions: ['html'],
-      bytes: utf8.encode(data['html'].toString()),
-    );
+    try {
+      final bytes = utf8.encode(data['html'].toString());
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save exact HTML email preview',
+        fileName: 'Competition-email-preview.html',
+        type: FileType.custom,
+        allowedExtensions: ['html'],
+        bytes: bytes,
+      );
+      if (path == null) return;
+      // Desktop pickers return a destination; they do not write the bytes.
+      if (!kIsWeb) await File(path).writeAsBytes(bytes, flush: true);
+      if (mounted) setState(() => status = 'Email preview saved.');
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              error = 'The email preview could not be saved. Please try again.',
+        );
+      }
+    }
   }
 
   @override

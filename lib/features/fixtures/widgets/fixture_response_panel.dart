@@ -156,9 +156,7 @@ class _FixtureResponsePanelState extends State<FixtureResponsePanel> {
                             ? null
                             : const BorderSide(color: Colors.black, width: 1.5),
                         backgroundColor: widget.status == choice.key
-                            ? (widget.acceptance
-                                  ? const Color(0xFF00695C)
-                                  : choice.key == 'no'
+                            ? (choice.key == 'no' || choice.key == 'declined'
                                   ? const Color(0xFFB71C1C)
                                   : const Color(0xFF2E7D32))
                             : Colors.white,

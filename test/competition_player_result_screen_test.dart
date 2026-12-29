@@ -129,10 +129,15 @@ void main() {
       );
       await t.enterText(find.byType(TextField).at(0), '21');
       await t.enterText(find.byType(TextField).at(1), '12');
-      await t.tap(find.text('Winner'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Alex / Partner').last);
-      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<Text>(
+              find.byKey(const ValueKey('competition-calculated-winner')),
+            )
+            .data,
+        'Alex / Partner',
+      );
       await t.tap(find.text('Submit result for confirmation'));
       await t.pumpAndSettle();
       expect(repo.submissions, 1);

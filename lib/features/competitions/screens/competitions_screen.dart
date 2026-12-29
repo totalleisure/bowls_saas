@@ -5,6 +5,7 @@ import '../competition_repository.dart';
 import 'competition_setup_screen.dart';
 import 'competition_season_screen.dart';
 import 'competition_reminder_settings_screen.dart';
+import 'competition_result_search_screen.dart';
 
 class CompetitionsScreen extends StatefulWidget {
   final String clubId, clubName;
@@ -154,6 +155,28 @@ class _CompetitionsScreenState extends State<CompetitionsScreen> {
                   'Follow your Club competitions, draws, deadlines and results.',
                 ),
               ),
+              if (manage)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.person_search),
+                      label: const Text('Enter results by player'),
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => CompetitionResultSearchScreen(
+                              clubId: widget.clubId,
+                              repository: repo,
+                            ),
+                          ),
+                        );
+                        if (mounted) await load();
+                      },
+                    ),
+                  ),
+                ),
               if (manage)
                 Wrap(
                   spacing: 8,

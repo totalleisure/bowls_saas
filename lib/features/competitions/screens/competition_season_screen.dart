@@ -3,10 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import '../../../core/widgets/club_member_picker_page.dart';
+import '../../../core/utils/date_format.dart';
+import '../../fixtures/fixture_details_page.dart';
 import '../competition_repository.dart';
+import '../group_stage.dart';
+import '../widgets/group_stage_panel.dart';
 import '../competition_arrangement_repository.dart';
 import '../widgets/competition_card_style.dart';
 import '../widgets/competition_result_card.dart';
+import 'competition_correct_result_screen.dart';
 import '../../clubs/club_access.dart';
 import '../competition_draw_pdf.dart';
 import 'competition_setup_screen.dart';
@@ -527,6 +532,32 @@ class _CompetitionSeasonScreenState extends State<CompetitionSeasonScreen> {
   }
 
   Future<void> editRound(CompetitionRow round) async {
+    if (isGroupCompetition(data!)) {
+      if (round['stage'] != 'group') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Use Knockout rounds to enter a provisional description or planned playing date.',
+            ),
+          ),
+        );
+        return;
+      }
+      final date = await showDatePicker(
+        context: context,
+        initialDate: DateTime.tryParse('${round['play_by']}') ?? DateTime.now(),
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2100),
+      );
+      if (date != null)
+        await act(
+          () => widget.repository.groupDeadline(
+            round['id'].toString(),
+            DateFormat('yyyy-MM-dd').format(date),
+          ),
+        );
+      return;
+    }
     if (data!.competition['status'] == 'published') {
       await editPublishedDeadline(round);
       return;
@@ -639,12 +670,16 @@ class _CompetitionSeasonScreenState extends State<CompetitionSeasonScreen> {
   }
 
   Future<void> printDraw() async {
+    final printData = isGroupCompetition(data!)
+        ? competitionKnockoutPrintData(data!)
+        : data!;
     final canPrintA3 =
-        data!
-            .matchesForRound(data!.orderedRounds.first['id'].toString())
-            .length <=
-        32;
-    var layout = canPrintA3
+        printData.rounds.isEmpty ||
+        printData
+                .matchesForRound(printData.orderedRounds.first['id'].toString())
+                .length <=
+            32;
+    var layout = !isGroupCompetition(data!) && canPrintA3
         ? CompetitionPrintLayout.compactA4
         : CompetitionPrintLayout.readableA4;
     var orientation = CompetitionPrintOrientation.landscape;
@@ -852,7 +887,9 @@ class _CompetitionSeasonScreenState extends State<CompetitionSeasonScreen> {
           backgroundColor: palette.background,
           foregroundColor: palette.foreground,
           actions: [
-            if (widget.canManage && publicationEnabled)
+            if (widget.canManage &&
+                publicationEnabled &&
+                !isGroupCompetition(d))
               PopupMenuButton<String>(
                 tooltip: 'Competition admin tools',
                 onSelected: (_) => Navigator.of(context).push(
@@ -999,195 +1036,249 @@ class _CompetitionSeasonScreenState extends State<CompetitionSeasonScreen> {
                         ),
                     ],
                   ),
-                  ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (d.rounds.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            'Add at least two entries, then review their order and create the draw.',
+                  if (isGroupCompetition(d))
+                    GroupStagePanel(
+                      data: d,
+                      ownEntryIds: ownEntryIds,
+                      repository: widget.repository,
+                      canManage: widget.canManage,
+                      refresh: load,
+                      openMatch: showMatch,
+                      editRound: editRound,
+                    )
+                  else
+                    ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        if (d.rounds.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Add at least two entries, then review their order and create the draw.',
+                            ),
                           ),
-                        ),
-                      if (widget.canManage && d.rounds.isEmpty)
-                        FilledButton(
-                          onPressed: busy || d.orderedEntries.length < 2
-                              ? null
-                              : buildDraw,
-                          child: const Text('Review and create draw'),
-                        ),
-                      if (widget.canManage && d.rounds.isNotEmpty && !published)
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.undo),
-                          label: const Text('Discard draft draw'),
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  final approved = await showDialog<bool>(
-                                    context: context,
-                                    builder: (context) => AlertDialog(
-                                      title: const Text(
-                                        'Discard unused draft draw?',
-                                      ),
-                                      content: const Text(
-                                        'This removes the draft pairings and round deadlines so you can add more players. Entries, Paid settings and handicaps are kept. Draws with results or linked fixtures cannot be discarded.',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, false),
-                                          child: const Text('Keep draw'),
+                        if (widget.canManage && d.rounds.isEmpty)
+                          FilledButton(
+                            onPressed: busy || d.orderedEntries.length < 2
+                                ? null
+                                : buildDraw,
+                            child: const Text('Review and create draw'),
+                          ),
+                        if (widget.canManage &&
+                            d.rounds.isNotEmpty &&
+                            !published)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.undo),
+                            label: const Text('Discard draft draw'),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    final approved = await showDialog<bool>(
+                                      context: context,
+                                      builder: (context) => AlertDialog(
+                                        title: const Text(
+                                          'Discard unused draft draw?',
                                         ),
-                                        FilledButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
-                                          child: const Text('Discard draw'),
+                                        content: const Text(
+                                          'This removes the draft pairings and round deadlines so you can add more players. Entries, Paid settings and handicaps are kept. Draws with results or linked fixtures cannot be discarded.',
                                         ),
-                                      ],
-                                    ),
-                                  );
-                                  if (approved == true && mounted) {
-                                    await act(
-                                      () => widget.repository.discardDraftDraw(
-                                        widget.competitionId,
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context, false),
+                                            child: const Text('Keep draw'),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context, true),
+                                            child: const Text('Discard draw'),
+                                          ),
+                                        ],
                                       ),
                                     );
-                                  }
-                                },
-                        ),
-                      if (widget.canManage && !publicationEnabled)
-                        const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Text(
-                              'Reconciliation mode: check entries, draws and printed records. Publishing and competition emails are disabled.',
+                                    if (approved == true && mounted) {
+                                      await act(
+                                        () =>
+                                            widget.repository.discardDraftDraw(
+                                              widget.competitionId,
+                                            ),
+                                      );
+                                    }
+                                  },
+                          ),
+                        if (widget.canManage && !publicationEnabled)
+                          const Card(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text(
+                                'Reconciliation mode: check entries, draws and printed records. Publishing and competition emails are disabled.',
+                              ),
                             ),
                           ),
-                        ),
-                      if (widget.canManage &&
-                          publicationEnabled &&
-                          d.rounds.isNotEmpty)
-                        FilledButton.icon(
-                          icon: const Icon(Icons.publish),
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => CompetitionPublishScreen(
-                                        clubId: widget.clubId,
-                                        competitionId: widget.competitionId,
+                        if (widget.canManage &&
+                            publicationEnabled &&
+                            d.rounds.isNotEmpty)
+                          FilledButton.icon(
+                            icon: const Icon(Icons.publish),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            CompetitionPublishScreen(
+                                              clubId: widget.clubId,
+                                              competitionId:
+                                                  widget.competitionId,
+                                            ),
                                       ),
-                                    ),
-                                  );
-                                  if (mounted) await load();
-                                },
-                          label: Text(
-                            published
-                                ? 'Publication emails / status'
-                                : 'Publish competition',
-                          ),
-                        ),
-                      for (final r in d.orderedRounds) ...[
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            '${r['name']}',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          subtitle: Text(competitionRoundDeadline(r)),
-                          trailing: widget.canManage
-                              ? TextButton.icon(
-                                  label: Text(
-                                    published
-                                        ? 'Edit play-by date'
-                                        : 'Edit round rules',
-                                  ),
-                                  onPressed: busy ? null : () => editRound(r),
-                                  icon: const Icon(Icons.edit_outlined),
-                                )
-                              : null,
-                        ),
-                        for (final m
-                            in d
-                                .matchesForRound(r['id'].toString())
-                                .where(
-                                  (m) =>
-                                      m['status'] != 'bye' &&
-                                      (widget.canManage ||
-                                          published ||
-                                          ownEntryIds.contains(
-                                            m['side_a_entry_id'],
-                                          ) ||
-                                          ownEntryIds.contains(
-                                            m['side_b_entry_id'],
-                                          )),
-                                ))
-                          Card(
-                            color: palette.tint,
-                            surfaceTintColor: Colors.transparent,
-                            shape: palette.shape,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.all(16),
-                              leading: const Icon(Icons.emoji_events_outlined),
-                              title: Text(
-                                '${d.side(m, 'a')}\nv ${d.side(m, 'b')}',
-                              ),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      '${d.reference(m)} · ${d.status(m)}${m['status'] == 'completed' || m['score_a'] == null ? '' : '\nScore: ${m['score_a']}–${m['score_b']}'}',
-                                    ),
-                                    if (d.startingScores(m)
-                                        case final String starts)
-                                      Text(starts),
-                                    if (m['status'] == 'completed' &&
-                                        m['winner_entry_id'] != null)
-                                      CompetitionResultCard(
-                                        data: d,
-                                        match: m,
-                                        ownEntryIds: ownEntryIds,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: busy ? null : () => showMatch(m),
+                                    );
+                                    if (mounted) await load();
+                                  },
+                            label: Text(
+                              published
+                                  ? 'Publication emails / status'
+                                  : 'Publish competition',
                             ),
                           ),
-                        if ((widget.canManage || published) &&
-                            d.matches.any(
-                              (m) =>
-                                  m['round_id'] == r['id'] &&
-                                  m['status'] == 'bye',
-                            ))
-                          ExpansionTile(
+                        for (final r in d.orderedRounds) ...[
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
                             title: Text(
-                              '${d.matches.where((m) => m['round_id'] == r['id'] && m['status'] == 'bye').length} players receive byes into the next round',
+                              '${r['name']}',
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            subtitle: const Text(
-                              'These players do not play a preliminary match.',
-                            ),
-                            children: [
-                              for (final m
-                                  in d
-                                      .matchesForRound(r['id'].toString())
-                                      .where((m) => m['status'] == 'bye'))
-                                ListTile(
-                                  title: Text(d.entrant(m['winner_entry_id'])),
-                                  trailing: const Icon(
-                                    Icons.skip_next_outlined,
+                            subtitle: Text(competitionRoundDeadline(r)),
+                            trailing: widget.canManage
+                                ? TextButton.icon(
+                                    label: Text(
+                                      published
+                                          ? 'Edit play-by date'
+                                          : 'Edit round rules',
+                                    ),
+                                    onPressed: busy ? null : () => editRound(r),
+                                    icon: const Icon(Icons.edit_outlined),
+                                  )
+                                : null,
+                          ),
+                          for (final m
+                              in d
+                                  .matchesForRound(r['id'].toString())
+                                  .where(
+                                    (m) =>
+                                        m['status'] != 'bye' &&
+                                        (widget.canManage ||
+                                            published ||
+                                            ownEntryIds.contains(
+                                              m['side_a_entry_id'],
+                                            ) ||
+                                            ownEntryIds.contains(
+                                              m['side_b_entry_id'],
+                                            )),
+                                  ))
+                            Card(
+                              color: palette.tint,
+                              surfaceTintColor: Colors.transparent,
+                              shape: palette.shape,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.all(16),
+                                leading: const Icon(
+                                  Icons.emoji_events_outlined,
+                                ),
+                                title: Text(
+                                  '${d.side(m, 'a')}\nv ${d.side(m, 'b')}',
+                                ),
+                                subtitle: Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        '${d.reference(m)} · ${d.status(m)}${m['status'] == 'completed' || m['score_a'] == null ? '' : '\nScore: ${m['score_a']}–${m['score_b']}'}',
+                                      ),
+                                      if (d.bookedFixture(m)
+                                          case final fixture?) ...[
+                                        if (DateTime.tryParse(
+                                              '${fixture['start_at']}',
+                                            ) !=
+                                            null)
+                                          Text(
+                                            'Booked: ${DateFormat('EEE d MMM yyyy, HH:mm').format(parseClubTime(fixture['start_at'].toString()))}',
+                                          ),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: TextButton.icon(
+                                            icon: const Icon(Icons.open_in_new),
+                                            label: const Text('Open fixture'),
+                                            onPressed: busy
+                                                ? null
+                                                : () async {
+                                                    await Navigator.of(
+                                                      context,
+                                                    ).push(
+                                                      MaterialPageRoute<void>(
+                                                        builder: (_) =>
+                                                            FixtureDetailsPage(
+                                                              fixtureId:
+                                                                  fixture['id']
+                                                                      .toString(),
+                                                            ),
+                                                      ),
+                                                    );
+                                                    if (mounted) await load();
+                                                  },
+                                          ),
+                                        ),
+                                      ],
+                                      if (d.startingScores(m)
+                                          case final String starts)
+                                        Text(starts),
+                                      if (m['status'] == 'completed' &&
+                                          m['winner_entry_id'] != null)
+                                        CompetitionResultCard(
+                                          data: d,
+                                          match: m,
+                                          ownEntryIds: ownEntryIds,
+                                        ),
+                                    ],
                                   ),
                                 ),
-                            ],
-                          ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: busy ? null : () => showMatch(m),
+                              ),
+                            ),
+                          if ((widget.canManage || published) &&
+                              d.matches.any(
+                                (m) =>
+                                    m['round_id'] == r['id'] &&
+                                    m['status'] == 'bye',
+                              ))
+                            ExpansionTile(
+                              title: Text(
+                                '${d.matches.where((m) => m['round_id'] == r['id'] && m['status'] == 'bye').length} players receive byes into the next round',
+                              ),
+                              subtitle: const Text(
+                                'These players do not play a preliminary match.',
+                              ),
+                              children: [
+                                for (final m
+                                    in d
+                                        .matchesForRound(r['id'].toString())
+                                        .where((m) => m['status'] == 'bye'))
+                                  ListTile(
+                                    title: Text(
+                                      d.entrant(m['winner_entry_id']),
+                                    ),
+                                    trailing: const Icon(
+                                      Icons.skip_next_outlined,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
                   ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
@@ -1207,6 +1298,7 @@ class _CompetitionSeasonScreenState extends State<CompetitionSeasonScreen> {
                                         structureLocked:
                                             d.entries.isNotEmpty ||
                                             d.rounds.isNotEmpty,
+                                        programmeLocked: d.rounds.isNotEmpty,
                                       ),
                                     ),
                                   );
@@ -1300,6 +1392,7 @@ class _CompetitionSeasonScreenState extends State<CompetitionSeasonScreen> {
 }
 
 class CompetitionMatchScreen extends StatefulWidget {
+  final bool returnAfterResult;
   final CompetitionData data;
   final CompetitionRow match;
   final bool canManage;
@@ -1316,6 +1409,7 @@ class CompetitionMatchScreen extends StatefulWidget {
     this.ownEntryIds = const {},
     required this.repository,
     this.arrangementRepository,
+    this.returnAfterResult = false,
   });
   @override
   State<CompetitionMatchScreen> createState() => _CompetitionMatchScreenState();
@@ -1496,6 +1590,10 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
         reason.trim(),
         review['token'].toString(),
       );
+      if (mounted && widget.returnAfterResult) {
+        Navigator.of(context).pop(true);
+        return;
+      }
       final refreshed = await widget.repository.load(
         widget.data.competition['club_id'].toString(),
         widget.data.competition['id'].toString(),
@@ -1526,6 +1624,16 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
     scoreB.text = match['score_b']?.toString() ?? '';
     winner = (match['proposed_winner_entry_id'] ?? match['winner_entry_id'])
         ?.toString();
+  }
+
+  void scoresChanged(String _) {
+    final a = int.tryParse(scoreA.text), b = int.tryParse(scoreB.text);
+    setState(() {
+      winner = a == null || b == null || a < 0 || b < 0 || a == b
+          ? null
+          : match[a > b ? 'side_a_entry_id' : 'side_b_entry_id']?.toString();
+      error = null;
+    });
   }
 
   Future<void> arrangeFixture() async {
@@ -1572,6 +1680,13 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
       setState(() => error = 'Enter both scores and select the winner.');
       return;
     }
+    if (a == b || w != match[a > b ? 'side_a_entry_id' : 'side_b_entry_id']) {
+      setState(
+        () => error =
+            'The winner must have the higher final score. Check both scores; a tied match needs a deciding result.',
+      );
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -1584,6 +1699,10 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
         w,
         confirm: confirm,
       );
+      if (mounted && confirm && widget.returnAfterResult) {
+        Navigator.of(context).pop(true);
+        return;
+      }
       final refreshed = await widget.repository.load(
         widget.data.competition['club_id'].toString(),
         widget.data.competition['id'].toString(),
@@ -1716,6 +1835,10 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
         reason!,
         note.trim(),
       );
+      if (mounted && widget.returnAfterResult) {
+        Navigator.of(context).pop(true);
+        return;
+      }
       final refreshed = await widget.repository.load(
         widget.data.competition['club_id'].toString(),
         widget.data.competition['id'].toString(),
@@ -1734,6 +1857,112 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
   }
 
   Widget resultCard(CompetitionData d, bool playable) {
+    if (match['group_number'] != null)
+      return GroupResultPanel(
+        key: ValueKey('group-result-${match['id']}-${match['status']}'),
+        match: match,
+        repository: widget.repository,
+        canManage: widget.canManage,
+        canSubmit: widget.canSubmit,
+        refresh: () async {
+          final refreshed = await widget.repository.load(
+            d.competition['club_id'].toString(),
+            d.competition['id'].toString(),
+          );
+          if (mounted)
+            setState(() {
+              match = refreshed.matches.firstWhere(
+                (m) => m['id'] == match['id'],
+              );
+              syncScores();
+            });
+        },
+      );
+    final canCorrect =
+        widget.canManage &&
+        ['completed', 'result_pending'].contains(match['status']) &&
+        (match['result_kind'] ?? 'played') == 'played';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        resultCardBody(d, playable),
+        if (canCorrect) ...[
+          OutlinedButton.icon(
+            icon: const Icon(Icons.edit_note),
+            label: const Text('Correct result'),
+            onPressed: busy
+                ? null
+                : () async {
+                    final saved = await Navigator.of(context).push<bool>(
+                      MaterialPageRoute(
+                        builder: (_) => CompetitionCorrectResultScreen(
+                          data: d,
+                          match: match,
+                          repository: widget.repository,
+                        ),
+                      ),
+                    );
+                    if (!mounted || saved != true) return;
+                    if (widget.returnAfterResult) {
+                      Navigator.of(context).pop(true);
+                      return;
+                    }
+                    try {
+                      final refreshed = await widget.repository.load(
+                        d.competition['club_id'].toString(),
+                        d.competition['id'].toString(),
+                      );
+                      if (mounted)
+                        setState(() {
+                          match = refreshed.matches.firstWhere(
+                            (row) => row['id'] == match['id'],
+                          );
+                          syncScores();
+                        });
+                    } catch (_) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Correction saved. Reopen the match to load the updated result.',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.history),
+            label: const Text('View correction history'),
+            onPressed: busy
+                ? null
+                : () async {
+                    try {
+                      await showCompetitionCorrectionHistory(
+                        context,
+                        d,
+                        match['id'].toString(),
+                        widget.repository,
+                      );
+                    } catch (_) {
+                      if (mounted)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Unable to load correction history. Please try again.',
+                            ),
+                          ),
+                        );
+                    }
+                  },
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget resultCardBody(CompetitionData d, bool playable) {
     if (match['status'] == 'completed') {
       final result = CompetitionResultCard(
         key: const ValueKey('competition-result-card'),
@@ -1863,7 +2092,7 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
               ),
             if (canEdit) ...[
               const Text(
-                'Enter the final scores and select the winner under the competition rules. A Club Admin must confirm the result before the winner advances. Handicap adjustments must be checked by the organiser.',
+                'Enter the final scores, including any handicap adjustments. The higher-scoring entry is selected as the winner automatically. A Club Admin must confirm the result before the winner advances.',
               ),
               TextField(
                 controller: scoreA,
@@ -1872,7 +2101,7 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
                   labelText: 'Score — ${d.side(match, 'a')}',
                 ),
                 keyboardType: TextInputType.number,
-                onChanged: (_) => setState(() {}),
+                onChanged: scoresChanged,
               ),
               TextField(
                 controller: scoreB,
@@ -1881,29 +2110,16 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
                   labelText: 'Score — ${d.side(match, 'b')}',
                 ),
                 keyboardType: TextInputType.number,
-                onChanged: (_) => setState(() {}),
+                onChanged: scoresChanged,
               ),
-              DropdownButtonFormField<String>(
-                key: ValueKey(
-                  'winner-${match['status']}-${match['proposed_winner_entry_id']}',
-                ),
-                initialValue: winner,
-                isExpanded: true,
+              InputDecorator(
                 decoration: const InputDecoration(labelText: 'Winner'),
-                items: [
-                  for (final side in ['a', 'b'])
-                    DropdownMenuItem(
-                      value: match['side_${side}_entry_id'].toString(),
-                      child: Text(
-                        d.side(match, side),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: busy
-                    ? null
-                    : (value) => setState(() => winner = value),
+                child: Text(
+                  winner == null
+                      ? 'Enter two different final scores'
+                      : d.entrant(winner),
+                  key: const ValueKey('competition-calculated-winner'),
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -1969,7 +2185,7 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
     final playable =
         match['side_a_entry_id'] != null &&
         match['side_b_entry_id'] != null &&
-        !['bye', 'completed'].contains(match['status']);
+        !['bye', 'completed', 'not_required'].contains(match['status']);
     return Scaffold(
       appBar: AppBar(title: Text(d.reference(match))),
       body: Center(
@@ -2030,6 +2246,12 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       Text('Play by ${round['play_by'] ?? 'not set'}'),
+                      if (match['scheduling_label'] != null)
+                        Text('${match['scheduling_label']}'),
+                      if (match['planned_date'] != null)
+                        Text(
+                          'Planned date: ${match['planned_date']} — not a booking',
+                        ),
                     ],
                   ),
                 ),
@@ -2072,7 +2294,12 @@ class _CompetitionMatchScreenState extends State<CompetitionMatchScreen> {
                     if (changed == true && mounted) Navigator.of(context).pop();
                   },
                 ),
-              if (match['challenger_entry_id'] != null)
+              if (match['status'] == 'not_required')
+                const Text(
+                  'Not required because the group qualifiers are confirmed. A Club Admin can undo qualification from Standings to restore this match.',
+                ),
+              if (match['status'] != 'not_required' &&
+                  match['challenger_entry_id'] != null)
                 Text(
                   'Challengers: ${d.entrant(match['challenger_entry_id'].toString())}',
                   style: const TextStyle(fontWeight: FontWeight.bold),

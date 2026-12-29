@@ -1,3 +1,4 @@
+import 'package:bowls_saas/features/clubs/next_match_start_preference.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,18 @@ import 'package:bowls_saas/features/communications/member_options_menu.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'next-match preference defaults on, persists and isolates accounts and clubs',
+    () async {
+      expect(await NextMatchStartPreference.load('member', 'club'), isTrue);
+      await NextMatchStartPreference.save('member', 'club', false);
+      expect(await NextMatchStartPreference.load('member', 'club'), isFalse);
+      expect(await NextMatchStartPreference.load('other', 'club'), isTrue);
+      expect(await NextMatchStartPreference.load('member', 'other'), isTrue);
+      await NextMatchStartPreference.save('member', 'club', true);
+      expect(await NextMatchStartPreference.load('member', 'club'), isTrue);
+    },
+  );
   for (final view in ClubMenuView.values) {
     testWidgets(
       'Menu omits the current ${view.name} view and keeps alternatives',
@@ -197,17 +210,134 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Monthly Diary'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Show Next Match at Start-up'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
     expect(
       await ClubStartPreference.load('member', 'club'),
       ClubStartView.month,
     );
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
+    expect(await NextMatchStartPreference.load('member', 'club'), isFalse);
+    expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('Show Next Match at Start-up'));
     await tester.tap(find.text('Cancel'));
+    expect(await NextMatchStartPreference.load('member', 'club'), isFalse);
     await tester.pumpAndSettle();
     expect(
       await ClubStartPreference.load('member', 'club'),
       ClubStartView.month,
+    );
+  });
+  for (final size in [const Size(430, 932), const Size(1280, 800)]) {
+    testWidgets('Save tracks actual pending changes at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await ClubStartPreference.save('member', 'club', ClubStartView.month);
+      await NextMatchStartPreference.save('member', 'club', true);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () =>
+                    chooseClubStartView(context, 'club', userId: 'member'),
+                child: const Text('Choose'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      void expectUnchanged() {
+        expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
+        expect(
+          tester
+              .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+              .onPressed,
+          isNull,
+        );
+      }
+
+      void expectPending() {
+        final button = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Save'),
+        );
+        expect(button.onPressed, isNotNull);
+        expect(
+          button.style!.backgroundColor!.resolve({}),
+          const Color(0xFF24654C),
+        );
+      }
+
+      expectUnchanged();
+      await tester.tap(find.text('Monthly Diary'));
+      await tester.pumpAndSettle();
+      expectUnchanged();
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expectPending();
+      await tester.tap(find.text('Monthly Diary'));
+      await tester.pumpAndSettle();
+      expectUnchanged();
+      await tester.tap(find.text('Show Next Match at Start-up'));
+      await tester.pumpAndSettle();
+      expectPending();
+      await tester.tap(find.text('Show Next Match at Start-up'));
+      await tester.pumpAndSettle();
+      expectUnchanged();
+      await tester.tap(find.text('Dashboard'));
+      await tester.tap(find.text('Show Next Match at Start-up'));
+      await tester.pumpAndSettle();
+      expectPending();
+      await tester.tap(find.text('Monthly Diary'));
+      await tester.pumpAndSettle();
+      expectPending();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        await ClubStartPreference.loadSaved('member', 'club'),
+        ClubStartView.month,
+      );
+      expect(await NextMatchStartPreference.load('member', 'club'), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('first explicit Dashboard choice can be saved', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () =>
+                  chooseClubStartView(context, 'club', userId: 'member'),
+              child: const Text('Choose'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Choose'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      await ClubStartPreference.loadSaved('member', 'club'),
+      ClubStartView.dashboard,
     );
   });
   for (final role in ['guest', 'member', 'admin']) {
